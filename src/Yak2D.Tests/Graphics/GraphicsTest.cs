@@ -17,7 +17,7 @@ namespace Yak2D.Tests
     {
         private static readonly TimeSpan Bound = TimeSpan.FromSeconds(10);
 
-        private static GraphicsEngine CreateGraphics(FakePresentDevice device,
+        private static GraphicsEngine CreateGraphics(IDevice device,
                                                      IFrameworkMessenger messenger,
                                                      IGpuSurfaceManager surfaces = null,
                                                      ICameraManager cameras = null,
@@ -125,6 +125,31 @@ namespace Yak2D.Tests
             Assert.Equal(testThreadId, destructionThreadId);
             Assert.NotEqual(device.LastPresentThreadId, callbackThreadId);
             Assert.NotEqual(device.LastPresentThreadId, destructionThreadId);
+        }
+
+        [Fact]
+        public void Graphics_PostRenderWork_WaitsForDeviceIdleBeforeProcessingPendingDestruction()
+        {
+            //Substitute device: the present task's WaitForIdle returns at once, so no gating is needed here
+            var device = Substitute.For<IDevice>();
+            var messenger = Substitute.For<IFrameworkMessenger>();
+            var surfaceManager = Substitute.For<IGpuSurfaceManager>();
+            var graphics = CreateGraphics(device, messenger, surfaces: surfaceManager);
+
+            graphics.PrepareForDrawing();
+            graphics.StartPresent();
+            Assert.True(graphics.WaitForRenderingToComplete(Bound));
+
+            //Drop the present task's WaitForIdle/SwapBuffers so only the main thread's post-render calls are checked
+            device.ClearReceivedCalls();
+
+            Assert.True(graphics.TryCompleteFrame());
+
+            Received.InOrder(() =>
+            {
+                device.WaitForIdle();
+                surfaceManager.ProcessPendingDestruction();
+            });
         }
 
         [Fact]

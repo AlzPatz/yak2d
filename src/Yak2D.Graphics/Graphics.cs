@@ -243,6 +243,12 @@ namespace Yak2D.Graphics
             //so this frame's GPU work is idle and the managers' pending lists are only ever touched by the main thread
             InvokePostRenderingSurfaceCopyCallbacks();
 
+            //NeoVeldrid submits GPU work when it creates some resources (render target clear, sampled texture layout change)
+            //and does not wait for it. A surface created in Update while the present was in flight was submitted after the
+            //present task's WaitForIdle, so idle again before destroying anything (normally nothing is queued by now).
+            //Safe here: main thread, present task has ended, so the swapchain lock VeldridDevice.WaitForIdle takes is free
+            _systemComponents.Device.WaitForIdle();
+
             //Process queued framework item destruction
             _surfaceManager.ProcessPendingDestruction();
             _renderStageManager.ProcessPendingDestruction();

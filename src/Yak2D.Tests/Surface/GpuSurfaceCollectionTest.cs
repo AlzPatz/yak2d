@@ -182,5 +182,35 @@ namespace Yak2D.Tests
             Assert.True(framebuffer.IsDisposed);
             device.Dispose();
         }
+
+        [Fact]
+        public void SurfaceCollection_CreateAndRemoveRenderTarget50TimesWithIdleWait_EverySurfaceIsDisposed()
+        {
+            var messenger = Substitute.For<IFrameworkMessenger>();
+            var components = new Yak2D.Tests.ManualFakes.FakeComponents();
+            var device = ((Yak2D.Tests.ManualFakes.FakeGraphicsDevice)components.Device).Device;
+
+            var factory = new GpuSurfaceFactory(messenger, components);
+            var collection = new GpuSurfaceCollection(messenger);
+
+            for (ulong id = 0; id < 50; id++)
+            {
+                var surface = factory.CreateGpuSurface(false, 256, 256, NeoVeldrid.PixelFormat.B8_G8_R8_A8_UNorm, false, SamplerType.Linear, 1, false);
+                Assert.True(collection.Add(id, surface));
+
+                //NeoVeldrid's render target creation submits a clear (vkCmdClearColorImage) that it does not wait for.
+                //Disposing before that work has run frees an image still in use, which segfaults on threaded-submit
+                //drivers such as Mesa lavapipe (exit 139 in 15 of 20 runs without this wait, 0 of 20 with it).
+                //Graphics.ExecutePostRenderFunctions does the same idle wait before ProcessPendingDestruction
+                device.WaitForIdle();
+
+                Assert.True(collection.Remove(id));
+                Assert.True(surface.Texture.IsDisposed);
+            }
+
+            Assert.Equal(0, collection.CountAll());
+
+            components.ReleaseResources();
+        }
     }
 }

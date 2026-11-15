@@ -24,10 +24,15 @@ namespace Yak2D.Tests.ManualFakes
         //Only call when no present is waiting on ReleasePresent (the previous one has exited)
         public void ResetForNextFrame()
         {
+            Volatile.Write(ref _presentWaitTaken, 0);
             PresentEntered.Reset();
             ReleasePresent.Reset();
             PresentExited.Reset();
         }
+
+        //Only the first WaitForIdle of a frame (the present task's) is gated and recorded. Later ones are the main thread's
+        //post-render idle wait in Graphics.ExecutePostRenderFunctions and return straight away
+        private int _presentWaitTaken;
 
         //Never SystemDefault (default enum 0 throws on the SPIR-V path)
         public GraphicsApi BackendType => GraphicsApi.Vulkan;
@@ -46,6 +51,11 @@ namespace Yak2D.Tests.ManualFakes
 
         public void WaitForIdle()
         {
+            if (Interlocked.Exchange(ref _presentWaitTaken, 1) == 1)
+            {
+                return;
+            }
+
             Volatile.Write(ref _lastPresentThreadId, Environment.CurrentManagedThreadId);
             PresentEntered.Set();
             ReleasePresent.Wait();
