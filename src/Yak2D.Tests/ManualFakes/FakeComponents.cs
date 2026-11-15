@@ -36,6 +36,11 @@ namespace Yak2D.Tests.ManualFakes
 
         public void ReleaseResources()
         {
+            // NeoVeldrid submits GPU work internally when creating some resources (e.g. clearing
+            // render targets, transitioning sampled textures) without waiting for it. On drivers
+            // with a threaded submit (Mesa lavapipe) disposing straight away frees images that
+            // queued work still uses (SIGSEGV). Drain the queue first, as SystemComponents does.
+            _fakeDevice?.Device?.WaitForIdle();
             _fakeFactory?.Dispose();
             _fakeDevice?.Dispose();
         }
