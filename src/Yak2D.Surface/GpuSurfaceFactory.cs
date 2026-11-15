@@ -85,6 +85,24 @@ namespace Yak2D.Surface
             );
         }
 
+        //Internal (not private) so Yak2D.Tests can assert on it directly
+        internal (Sampler wrap, Sampler mirror) SamplersFor(SamplerType samplerType)
+        {
+            switch (samplerType)
+            {
+                case SamplerType.Anisotropic:
+                    return (_anisotropicSamplerWrap, _anisotropicSamplerMirror);
+                case SamplerType.Linear:
+                    return (_linearSamplerWrap, _linearSamplerMirror);
+                case SamplerType.Point:
+                    return (_pointSamplerWrap, _pointSamplerMirror);
+                case SamplerType.PointMagLinearMin:
+                    return (_pointMagLinearMinSamplerWrap, _pointMagLinearMinSamplerMirror);
+                default:
+                    throw new Yak2DException(string.Concat("Internal Framework Exception: GpuSurfaceFactory, unhandled SamplerType: ", samplerType.ToString()));
+            }
+        }
+
         public GpuSurface CreateGpuSurfaceFromTexture(Texture texture,
                                                       bool isFrameworkInternal,
                                                       bool isFontTexture,
@@ -97,24 +115,7 @@ namespace Yak2D.Surface
 
             var view = _components.Factory.CreateTextureView(texture);
 
-            Sampler wrap = null;
-            Sampler mirror = null;
-
-            switch (samplerType)
-            {
-                case SamplerType.Anisotropic:
-                    wrap = _anisotropicSamplerWrap;
-                    mirror = _anisotropicSamplerMirror;
-                    break;
-                case SamplerType.Linear:
-                    wrap = _linearSamplerWrap;
-                    mirror = _linearSamplerMirror;
-                    break;
-                case SamplerType.Point:
-                    wrap = _pointSamplerWrap;
-                    mirror = _pointSamplerMirror;
-                    break;
-            }
+            var (wrap, mirror) = SamplersFor(samplerType);
 
             var resourceSet_Wrap = _components.Factory.CreateResourceSet(new ResourceSetDescription(
                _cachedTextureResourceLayout,
@@ -179,28 +180,7 @@ namespace Yak2D.Surface
 
             var buffer = isGpuToCpuStagingTexture ? null : _components.Factory.CreateFramebuffer(new FramebufferDescription(hasDepthBuffer ? depthStencil : null, texture));
 
-            Sampler wrap = null;
-            Sampler mirror = null;
-
-            switch (samplerType)
-            {
-                case SamplerType.Anisotropic:
-                    wrap = _anisotropicSamplerWrap;
-                    mirror = _anisotropicSamplerMirror;
-                    break;
-                case SamplerType.Linear:
-                    wrap = _linearSamplerWrap;
-                    mirror = _linearSamplerMirror;
-                    break;
-                case SamplerType.Point:
-                    wrap = _pointSamplerWrap;
-                    mirror = _pointSamplerMirror;
-                    break;
-                case SamplerType.PointMagLinearMin:
-                    wrap = _pointMagLinearMinSamplerWrap;
-                    mirror = _pointMagLinearMinSamplerMirror;
-                    break;
-            }
+            var (wrap, mirror) = SamplersFor(samplerType);
 
             var resourceSet_wrap = isGpuToCpuStagingTexture ? null : _components.Factory.CreateResourceSet(new ResourceSetDescription(
                 _cachedTextureResourceLayout,

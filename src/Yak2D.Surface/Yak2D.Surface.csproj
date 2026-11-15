@@ -44,4 +44,8 @@
     <EmbeddedResource Include="SystemTextures\**" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Yak2D.Tests" />
+  </ItemGroup>
+
 </Project>
