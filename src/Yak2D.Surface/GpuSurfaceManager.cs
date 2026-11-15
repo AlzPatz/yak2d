@@ -531,6 +531,8 @@ namespace Yak2D.Surface
             return new Size((int)surface.Texture.Width, (int)surface.Texture.Height);
         }
 
+        public bool HasPendingDestruction => _surfacesForDestruction.Count > 0;
+
         public void ProcessPendingDestruction()
         {
             _surfacesForDestruction.ForEach(id =>

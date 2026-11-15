@@ -85,6 +85,7 @@ namespace Yak2D.Internal
         void DestroyAllUserRenderTargets();
         void DestroyAllUserTextures();
         void DestroyAllUserSurfaces();
+        bool HasPendingDestruction { get; }
         void ProcessPendingDestruction();
         void Shutdown();
         void ReInitialise();

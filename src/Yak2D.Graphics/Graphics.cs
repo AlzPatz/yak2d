@@ -247,7 +247,15 @@ namespace Yak2D.Graphics
             //and does not wait for it. A surface created in Update while the present was in flight was submitted after the
             //present task's WaitForIdle, so idle again before destroying anything (normally nothing is queued by now).
             //Safe here: main thread, present task has ended, so the swapchain lock VeldridDevice.WaitForIdle takes is free
-            _systemComponents.Device.WaitForIdle();
+            //Skipped when nothing that frees GPU resources is queued: on OpenGL the wait is a glFinish round-trip even when
+            //idle (+0.35 ms/frame uncapped), and viewport destruction frees no GPU resources so it does not need the wait
+            if (_surfaceManager.HasPendingDestruction ||
+                _renderStageManager.HasPendingDestruction ||
+                _fontManager.HasPendingDestruction ||
+                _cameraManager.HasPendingDestruction)
+            {
+                _systemComponents.Device.WaitForIdle();
+            }
 
             //Process queued framework item destruction
             _surfaceManager.ProcessPendingDestruction();

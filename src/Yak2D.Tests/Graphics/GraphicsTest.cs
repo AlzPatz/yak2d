@@ -134,6 +134,7 @@ namespace Yak2D.Tests
             var device = Substitute.For<IDevice>();
             var messenger = Substitute.For<IFrameworkMessenger>();
             var surfaceManager = Substitute.For<IGpuSurfaceManager>();
+            surfaceManager.HasPendingDestruction.Returns(true);
             var graphics = CreateGraphics(device, messenger, surfaces: surfaceManager);
 
             graphics.PrepareForDrawing();
@@ -149,6 +150,57 @@ namespace Yak2D.Tests
             {
                 device.WaitForIdle();
                 surfaceManager.ProcessPendingDestruction();
+            });
+        }
+
+        [Fact]
+        public void Graphics_PostRenderWork_NothingPendingDestruction_DoesNotWaitForDeviceIdle()
+        {
+            //Substitute managers report HasPendingDestruction false by default
+            var device = Substitute.For<IDevice>();
+            var messenger = Substitute.For<IFrameworkMessenger>();
+            var surfaceManager = Substitute.For<IGpuSurfaceManager>();
+            var graphics = CreateGraphics(device, messenger, surfaces: surfaceManager);
+
+            graphics.PrepareForDrawing();
+            graphics.StartPresent();
+            Assert.True(graphics.WaitForRenderingToComplete(Bound));
+
+            //Drop the present task's WaitForIdle/SwapBuffers so only the main thread's post-render calls are checked
+            device.ClearReceivedCalls();
+
+            Assert.True(graphics.TryCompleteFrame());
+
+            device.DidNotReceive().WaitForIdle();
+            surfaceManager.Received(1).ProcessPendingDestruction();
+        }
+
+        [Fact]
+        public void Graphics_PostRenderWork_OnlyRenderStagePendingDestruction_WaitsForDeviceIdleBeforeProcessingPendingDestruction()
+        {
+            var device = Substitute.For<IDevice>();
+            var messenger = Substitute.For<IFrameworkMessenger>();
+            var surfaceManager = Substitute.For<IGpuSurfaceManager>();
+            var stages = Substitute.For<IRenderStageManager>();
+            surfaceManager.HasPendingDestruction.Returns(false);
+            stages.HasPendingDestruction.Returns(true);
+            var graphics = CreateGraphics(device, messenger, surfaces: surfaceManager, stages: stages);
+
+            graphics.PrepareForDrawing();
+            graphics.StartPresent();
+            Assert.True(graphics.WaitForRenderingToComplete(Bound));
+
+            //Drop the present task's WaitForIdle/SwapBuffers so only the main thread's post-render calls are checked
+            device.ClearReceivedCalls();
+
+            Assert.True(graphics.TryCompleteFrame());
+
+            device.Received(1).WaitForIdle();
+            Received.InOrder(() =>
+            {
+                device.WaitForIdle();
+                surfaceManager.ProcessPendingDestruction();
+                stages.ProcessPendingDestruction();
             });
         }
 

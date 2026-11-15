@@ -101,6 +101,8 @@ namespace Yak2D.Graphics
             });
         }
 
+        public bool HasPendingDestruction => _camerasToDestroy.Count > 0;
+
         public void ProcessPendingDestruction()
         {
             _camerasToDestroy.ForEach(id =>

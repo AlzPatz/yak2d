@@ -184,6 +184,8 @@ namespace Yak2D.Font
             });
         }
 
+        public bool HasPendingDestruction => _fontsForDestruction.Count > 0;
+
         public void ProcessPendingDestruction()
         {
             _fontsForDestruction.ForEach(font =>

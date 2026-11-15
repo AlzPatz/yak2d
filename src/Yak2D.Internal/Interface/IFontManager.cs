@@ -10,6 +10,7 @@ namespace Yak2D.Internal
 
         void DestroyFont(ulong id);
         void DestroyAllUserFonts(bool resourcesAlreadyDestroyed);
+        bool HasPendingDestruction { get; }
         void ProcessPendingDestruction();
 
         void Shutdown();
