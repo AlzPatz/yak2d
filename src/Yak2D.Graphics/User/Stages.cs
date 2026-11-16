@@ -132,16 +132,33 @@ namespace Yak2D.Graphics
 
         public void DestroyAllViewports() => _viewportManager.DestroyAllViewports();
 
-        private void CacheRenderStageModelInVisitor(ulong id)
+        private T RetrieveStage<T>(ulong id, string what) where T : class, IRenderStageModel
         {
-            var model = _renderStageManager.RetrieveStageModel(id);
-
+            var model = _renderStageManager.RetrieveStageModel(id) as T;
             if (model == null)
             {
-                throw new Yak2DException("Unable to set effects as requested stage does not exist (invalid stage id)");
+                throw new Yak2DException($"Unable to set {what}: stage {id} does not exist or is not a {what} stage");
             }
+            return model;
+        }
 
-            model?.CacheInstanceInVisitor(_renderStageVisitor);
+        private static PixellateConfiguration ClampPixellate(PixellateConfiguration c)
+        {
+            c.NumXDivisions = Utility.Clamper.Clamp(c.NumXDivisions, 1, int.MaxValue);
+            c.NumYDivisions = Utility.Clamper.Clamp(c.NumYDivisions, 1, int.MaxValue);
+            return c;
+        }
+
+        private static StaticConfiguration ClampStatic(StaticConfiguration c)
+        {
+            c.TexelScaler = Utility.Clamper.Clamp(c.TexelScaler, 0.0001f, float.MaxValue);
+            return c;
+        }
+
+        private static OldMovieConfiguration ClampOldMovie(OldMovieConfiguration c)
+        {
+            c.Scratch = Utility.Clamper.Clamp(c.Scratch, 0.0001f, float.MaxValue);
+            return c;
         }
 
         public void SetColourEffectsConfig(IColourEffectsStage effect, ColourEffectConfiguration config, float transitionSeconds)
@@ -163,8 +180,7 @@ namespace Yak2D.Graphics
             config.Opacity = Utility.Clamper.Clamp(config.Opacity, 0.0f, 1.0f);
             transitionSeconds = Utility.Clamper.Clamp(transitionSeconds, 0.0f, float.MaxValue);
 
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedColourEffectModel?.SetEffectTransition(ref config, ref transitionSeconds);
+            RetrieveStage<IColourEffectsStageModel>(effect, "colour effects").SetEffectTransition(ref config, ref transitionSeconds);
         }
 
         public void SetBloomConfig(IBloomStage effect, BloomEffectConfiguration config, float transitionSeconds)
@@ -186,8 +202,7 @@ namespace Yak2D.Graphics
 
             transitionSeconds = Utility.Clamper.Clamp(transitionSeconds, 0.0f, float.MaxValue);
 
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedBloomEffectStageModel?.SetEffectTransition(ref config, ref transitionSeconds);
+            RetrieveStage<IBloomStageModel>(effect, "bloom").SetEffectTransition(ref config, ref transitionSeconds);
         }
 
         public void SetBlurConfig(IBlurStage effect, BlurEffectConfiguration config, float transitionSeconds)
@@ -202,14 +217,13 @@ namespace Yak2D.Graphics
 
         public void SetBlurConfig(ulong effect, BlurEffectConfiguration config, float transitionSeconds)
         {
-            config.MixAmount = Utility.Clamper.Clamp(config.MixAmount, 0.0f, float.MaxValue);
+            config.MixAmount = Utility.Clamper.Clamp(config.MixAmount, 0.0f, 1.0f);
 
             config.NumberOfBlurSamples = Utility.Clamper.Clamp(config.NumberOfBlurSamples, 0, MAX_BLUR_SAMPLE_STEPS_FROM_CENTRE);
 
             transitionSeconds = Utility.Clamper.Clamp(transitionSeconds, 0.0f, float.MaxValue);
 
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedBlur2dEffectModel?.SetEffectTransition(ref config, ref transitionSeconds);
+            RetrieveStage<IBlurStageModel>(effect, "blur").SetEffectTransition(ref config, ref transitionSeconds);
         }
 
         public void SetBlur1DConfig(IBlur1DStage effect, Blur1DEffectConfiguration config, float transitionSeconds)
@@ -224,14 +238,13 @@ namespace Yak2D.Graphics
 
         public void SetBlur1DConfig(ulong effect, Blur1DEffectConfiguration config, float transitionSeconds)
         {
-            config.MixAmount = Utility.Clamper.Clamp(config.MixAmount, 0.0f, float.MaxValue); //i think move these checks deeper and closer to where get used..
+            config.MixAmount = Utility.Clamper.Clamp(config.MixAmount, 0.0f, 1.0f); //i think move these checks deeper and closer to where get used..
 
             config.NumberOfBlurSamples = Utility.Clamper.Clamp(config.NumberOfBlurSamples, 0, MAX_BLUR_SAMPLE_STEPS_FROM_CENTRE);
 
             transitionSeconds = Utility.Clamper.Clamp(transitionSeconds, 0.0f, float.MaxValue);
 
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedBlur1dEffectModel?.SetEffectTransition(ref config, ref transitionSeconds);
+            RetrieveStage<IBlur1DStageModel>(effect, "blur1d").SetEffectTransition(ref config, ref transitionSeconds);
         }
 
         public void SetStyleEffectsGroupConfig(IStyleEffectsStage effect, StyleEffectGroupConfiguration config, float transitionSeconds)
@@ -246,8 +259,11 @@ namespace Yak2D.Graphics
 
         public void SetStyleEffectsGroupConfig(ulong effect, StyleEffectGroupConfiguration config, float transitionSeconds)
         {
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedStyleEffectStageModel?.SetEffectGroupTransition(ref config, transitionSeconds);
+            config.Pixellate = ClampPixellate(config.Pixellate);
+            config.Static = ClampStatic(config.Static);
+            config.OldMovie = ClampOldMovie(config.OldMovie);
+
+            RetrieveStage<IStyleEffectsStageModel>(effect, "style effects").SetEffectGroupTransition(ref config, transitionSeconds);
         }
 
         public void SetStyleEffectsPixellateConfig(IStyleEffectsStage effect, PixellateConfiguration config, float transitionSeconds)
@@ -262,8 +278,9 @@ namespace Yak2D.Graphics
 
         public void SetStyleEffectsPixellateConfig(ulong effect, PixellateConfiguration config, float transitionSeconds)
         {
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedStyleEffectStageModel?.SetPixellateTransition(ref config, transitionSeconds);
+            config = ClampPixellate(config);
+
+            RetrieveStage<IStyleEffectsStageModel>(effect, "style effects").SetPixellateTransition(ref config, transitionSeconds);
         }
 
         public void SetStyleEffectsEdgeDetectionConfig(IStyleEffectsStage effect, EdgeDetectionConfiguration config, float transitionSeconds)
@@ -278,8 +295,7 @@ namespace Yak2D.Graphics
 
         public void SetStyleEffectsEdgeDetectionConfig(ulong effect, EdgeDetectionConfiguration config, float transitionSeconds)
         {
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedStyleEffectStageModel?.SetEdgeDetectionTransition(ref config, transitionSeconds);
+            RetrieveStage<IStyleEffectsStageModel>(effect, "style effects").SetEdgeDetectionTransition(ref config, transitionSeconds);
         }
 
         public void SetStyleEffectsStaticConfig(IStyleEffectsStage effect, StaticConfiguration config, float transitionSeconds)
@@ -294,8 +310,9 @@ namespace Yak2D.Graphics
 
         public void SetStyleEffectsStaticConfig(ulong effect, StaticConfiguration config, float transitionSeconds)
         {
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedStyleEffectStageModel?.SetStaticTransition(ref config, transitionSeconds);
+            config = ClampStatic(config);
+
+            RetrieveStage<IStyleEffectsStageModel>(effect, "style effects").SetStaticTransition(ref config, transitionSeconds);
         }
 
         public void SetStyleEffectsOldMovieConfig(IStyleEffectsStage effect, OldMovieConfiguration config, float transitionSeconds)
@@ -310,8 +327,9 @@ namespace Yak2D.Graphics
 
         public void SetStyleEffectsOldMovieConfig(ulong effect, OldMovieConfiguration config, float transitionSeconds)
         {
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedStyleEffectStageModel?.SetOldMovieTransition(ref config, transitionSeconds);
+            config = ClampOldMovie(config);
+
+            RetrieveStage<IStyleEffectsStageModel>(effect, "style effects").SetOldMovieTransition(ref config, transitionSeconds);
         }
 
         public void SetStyleEffectsCrtConfig(IStyleEffectsStage effect, CrtEffectConfiguration config, float transitionSeconds)
@@ -326,8 +344,7 @@ namespace Yak2D.Graphics
 
         public void SetStyleEffectsCrtConfig(ulong effect, CrtEffectConfiguration config, float transitionSeconds)
         {
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedStyleEffectStageModel?.SetCrtEffectTransition(ref config, transitionSeconds);
+            RetrieveStage<IStyleEffectsStageModel>(effect, "style effects").SetCrtEffectTransition(ref config, transitionSeconds);
         }
 
         public void SetMeshRenderLightingProperties(IMeshRenderStage effect, MeshRenderLightingPropertiesConfiguration config, float transitionSeconds)
@@ -342,8 +359,7 @@ namespace Yak2D.Graphics
 
         public void SetMeshRenderLightingProperties(ulong effect, MeshRenderLightingPropertiesConfiguration config, float transitionSeconds)
         {
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedMeshRenderStageModel?.SetLightingProperties(ref config, transitionSeconds);
+            RetrieveStage<IMeshRenderStageModel>(effect, "mesh render").SetLightingProperties(ref config, transitionSeconds);
         }
 
         public void SetMeshRenderLights(IMeshRenderStage effect, MeshRenderLightConfiguration[] lightConfigurations, float transitionSeconds)
@@ -358,8 +374,7 @@ namespace Yak2D.Graphics
 
         public void SetMeshRenderLights(ulong effect, MeshRenderLightConfiguration[] lightConfigurations, float transitionSeconds)
         {
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedMeshRenderStageModel?.SetLights(lightConfigurations, transitionSeconds);
+            RetrieveStage<IMeshRenderStageModel>(effect, "mesh render").SetLights(lightConfigurations, transitionSeconds);
         }
 
         public void SetMeshRenderMesh(IMeshRenderStage effect, Vertex3D[] mesh)
@@ -374,8 +389,7 @@ namespace Yak2D.Graphics
 
         public void SetMeshRenderMesh(ulong effect, Vertex3D[] mesh)
         {
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedMeshRenderStageModel?.SetMesh(mesh);
+            RetrieveStage<IMeshRenderStageModel>(effect, "mesh render").SetMesh(mesh);
         }
 
         public void SetDistortionConfig(IDistortionStage effect, DistortionEffectConfiguration config, float transitionSeconds)
@@ -392,8 +406,7 @@ namespace Yak2D.Graphics
         {
             transitionSeconds = Utility.Clamper.Clamp(transitionSeconds, 0.0f, float.MaxValue);
 
-            CacheRenderStageModelInVisitor(effect);
-            _renderStageVisitor.CachedDistortionEffectStageModel?.SetEffectTransition(ref config, ref transitionSeconds);
+            RetrieveStage<IDistortionStageModel>(effect, "distortion").SetEffectTransition(ref config, ref transitionSeconds);
         }
 
         public void SetMixStageProperties(IMixStage stage, Vector4 amounts, float transitionSeconds, bool normalise)
@@ -410,8 +423,7 @@ namespace Yak2D.Graphics
         {
             transitionSeconds = Utility.Clamper.Clamp(transitionSeconds, 0.0f, float.MaxValue);
 
-            CacheRenderStageModelInVisitor(stage);
-            _renderStageVisitor.CachedMixStageModel?.SetEffectTransition(ref amounts, ref transitionSeconds, normalise);
+            RetrieveStage<IMixStageModel>(stage, "mix").SetEffectTransition(ref amounts, ref transitionSeconds, normalise);
         }
 
 
@@ -427,8 +439,7 @@ namespace Yak2D.Graphics
 
         public void SetCustomShaderUniformValues<T>(ulong stage, string uniformName, T data) where T : unmanaged
         {
-            CacheRenderStageModelInVisitor(stage);
-            _renderStageVisitor.CachedCustomShaderModel?.SetUniformValue<T>(uniformName, data);
+            RetrieveStage<ICustomShaderStageModel>(stage, "custom shader").SetUniformValue<T>(uniformName, data);
         }
 
         public void SetCustomShaderUniformValues<T>(ICustomShaderStage stage, string uniformName, T[] dataArray) where T : unmanaged
@@ -442,8 +453,7 @@ namespace Yak2D.Graphics
 
         public void SetCustomShaderUniformValues<T>(ulong stage, string uniformName, T[] dataArray) where T : unmanaged
         {
-            CacheRenderStageModelInVisitor(stage);
-            _renderStageVisitor.CachedCustomShaderModel?.SetUniformValue<T>(uniformName, dataArray);
+            RetrieveStage<ICustomShaderStageModel>(stage, "custom shader").SetUniformValue<T>(uniformName, dataArray);
         }
 
         public void SetSurfaceCopyDataStageCallback(ISurfaceCopyStage stage, Action<TextureData> callback)
@@ -463,8 +473,7 @@ namespace Yak2D.Graphics
                 throw new Yak2DException("Unable to set GPU to CPU surface pixel data copy callback as callback passed is null");
             }
 
-            CacheRenderStageModelInVisitor(stage);
-            _renderStageVisitor.CachedSurfaceCopyStageModel?.SetCallback(callback);
+            RetrieveStage<ISurfaceCopyStageModel>(stage, "surface copy").SetCallback(callback);
         }
     }
 }
