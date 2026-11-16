@@ -132,11 +132,22 @@ namespace Yak2D.Graphics
 
             _queues.ProcessPersistentQueue(queue.Id);
 
+            _stageIsSortedAndProcessed = false;
+
             return new PersistentDrawQueueReference(queue.Id);
         }
 
-        public void RemovePersistentQueue(IPersistentDrawQueue queue) => _queues.RemovePersistentQueue(queue.Id);
-        public void RemovePersistentQueue(ulong queue) => _queues.RemovePersistentQueue(queue);
+        public void RemovePersistentQueue(IPersistentDrawQueue queue)
+        {
+            _queues.RemovePersistentQueue(queue.Id);
+            _stageIsSortedAndProcessed = false;
+        }
+
+        public void RemovePersistentQueue(ulong queue)
+        {
+            _queues.RemovePersistentQueue(queue);
+            _stageIsSortedAndProcessed = false;
+        }
 
         public virtual void Update(float seconds)
         {

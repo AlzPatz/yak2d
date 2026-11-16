@@ -146,6 +146,15 @@ namespace Yak2D.Graphics
                 return false;
             }
 
+            for (var i = 0; i < indices.Length; i++)
+            {
+                if (indices[i] < 0 || indices[i] >= vertices.Length)
+                {
+                    _frameworkMessenger.Report("Add draw request failed: index out of range of the request's vertices");
+                    return false;
+                }
+            }
+
             if (type == FillType.Coloured)
             {
                 texture0 = 0UL;

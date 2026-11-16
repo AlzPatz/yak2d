@@ -25,9 +25,6 @@ namespace Yak2D.Graphics
         private readonly IFontManager _fontManager;
         private readonly IGpuSurfaceManager _gpuSurfaceManager;
 
-        private ulong _cachedDrawStageKey;
-        private ulong _cachedDistortionDrawStageKey;
-
         public Drawing(IFrameworkMessenger frameworkMessenger,
                        IRenderStageManager renderStageManager,
                        IRenderStageVisitor renderStageVisitor,
@@ -41,11 +38,58 @@ namespace Yak2D.Graphics
             _gpuSurfaceManager = gpuSurfaceManager;
         }
 
-        private bool CacheRenderStageModelInVisitor(ulong id)
+        private IDrawStageModel RetrieveDrawStage(ulong id, string failureMessage)
         {
-            var model = _renderStageManager.RetrieveStageModel(id);
-            model?.CacheInstanceInVisitor(_renderStageVisitor);
-            return model != null;
+            var model = _renderStageManager.RetrieveStageModel(id) as IDrawStageModel;
+            if (model == null)
+            {
+                throw new Yak2DException(failureMessage);
+            }
+            return model;
+        }
+
+        private IDistortionStageModel RetrieveDistortionStage(ulong id, string failureMessage)
+        {
+            var model = _renderStageManager.RetrieveStageModel(id) as IDistortionStageModel;
+            if (model == null)
+            {
+                throw new Yak2DException(failureMessage);
+            }
+            return model;
+        }
+
+        //Having invalid texture wrappings can appear to cause a batching issue
+        //Whilst the (sorter?) or batcher should perhaps be more robust, for now fixing at this level
+        private static void NormaliseWrapModes(FillType type, ref TextureCoordinateMode wrap0, ref TextureCoordinateMode wrap1)
+        {
+            if (type == FillType.Textured)
+            {
+                if (wrap0 == TextureCoordinateMode.None)
+                {
+                    wrap0 = TextureCoordinateMode.Wrap;
+                }
+
+                wrap1 = TextureCoordinateMode.None;
+            }
+
+            if (type == FillType.DualTextured)
+            {
+                if (wrap0 == TextureCoordinateMode.None)
+                {
+                    wrap0 = TextureCoordinateMode.Wrap;
+                }
+
+                if (wrap1 == TextureCoordinateMode.None)
+                {
+                    wrap1 = TextureCoordinateMode.Wrap;
+                }
+            }
+
+            if (type == FillType.Coloured)
+            {
+                wrap0 = TextureCoordinateMode.None;
+                wrap1 = TextureCoordinateMode.None;
+            }
         }
 
         public Size GetSurfaceDimensions(ITexture texture) => _gpuSurfaceManager.GetSurfaceDimensions(texture.Id);
@@ -78,11 +122,15 @@ namespace Yak2D.Graphics
             {
                 if(requests[r].FillType == FillType.DualTextured)
                 {
-                    if(requests[r].Texture0 == requests[r].Texture1)
+                    if((requests[r].Texture0 == null ? 0UL : requests[r].Texture0.Id) == (requests[r].Texture1 == null ? 0UL : requests[r].Texture1.Id))
                     {
                         throw new Yak2DException("Unable to create persistent draw queue, Dual Texturing must use two unique textures");
                     }
                 }
+
+                var wrap0 = requests[r].TextureWrap0;
+                var wrap1 = requests[r].TextureWrap1;
+                NormaliseWrapModes(requests[r].FillType, ref wrap0, ref wrap1);
 
                 internalRequests[r] = new InternalDrawRequest
                 {
@@ -93,20 +141,15 @@ namespace Yak2D.Graphics
                     Colour = requests[r].Colour,
                     Texture0 = requests[r].Texture0 == null ? 0UL : requests[r].Texture0.Id,
                     Texture1 = requests[r].Texture1 == null ? 0UL : requests[r].Texture1.Id,
-                    TextureMode0 = requests[r].TextureWrap0,
-                    TextureMode1 = requests[r].TextureWrap1,
+                    TextureMode0 = wrap0,
+                    TextureMode1 = wrap1,
                     Depth = requests[r].Depth,
                     Layer = requests[r].Layer
                 };
             }
-            if (CacheRenderStageModelInVisitor(stage))
-            {
-                return _renderStageVisitor.CachedDrawStageModel?.AddPersistentQueue(internalRequests, validate);
-            }
-            else
-            {
-                throw new Yak2DException("Unable to create persistent draw queue, draw stage provided was invalid");
-            }
+
+            var model = RetrieveDrawStage(stage, "Unable to create persistent draw queue, draw stage provided was invalid");
+            return model.AddPersistentQueue(internalRequests, validate);
         }
 
         public void RemovePersistentDrawQueue(IDrawStage stage, IPersistentDrawQueue queue)
@@ -126,14 +169,8 @@ namespace Yak2D.Graphics
 
         public void RemovePersistentDrawQueue(ulong stage, ulong queue)
         {
-            if (CacheRenderStageModelInVisitor(stage))
-            {
-                _renderStageVisitor.CachedDrawStageModel?.RemovePersistentQueue(queue);
-            }
-            else
-            {
-                throw new Yak2DException("Unable to remove persistent draw queue, draw stage provided was invalid");
-            }
+            var model = RetrieveDrawStage(stage, "Unable to remove persistent draw queue, draw stage provided was invalid");
+            model.RemovePersistentQueue(queue);
         }
 
         public void ClearDynamicDrawRequestQueue(IDrawStage stage)
@@ -148,14 +185,8 @@ namespace Yak2D.Graphics
 
         public void ClearDynamicDrawRequestQueue(ulong stage)
         {
-            if (CacheRenderStageModelInVisitor(stage))
-            {
-                _renderStageVisitor.CachedDrawStageModel?.ClearDynamicDrawQueue();
-            }
-            else
-            {
-                throw new Yak2DException("Unable to clear dynamic draw queue, draw stage provided was invalid");
-            }
+            var model = RetrieveDrawStage(stage, "Unable to clear dynamic draw queue, draw stage provided was invalid");
+            model.ClearDynamicDrawQueue();
         }
 
         public void Draw(IDrawStage stage,
@@ -265,37 +296,7 @@ namespace Yak2D.Graphics
                 }
             }
 
-            //Having invalid texture wrappings can appear to cause a batching issue  
-            //Whilst the (sorter?) or batcher should perhaps be more robust, for now fixing at this level
-
-            if (request.FillType == FillType.Textured)
-            {
-                if (request.TextureWrap0 == TextureCoordinateMode.None)
-                {
-                    request.TextureWrap0 = TextureCoordinateMode.Wrap;
-                }
-
-                request.TextureWrap1 = TextureCoordinateMode.None;
-            }
-
-            if(request.FillType == FillType.DualTextured)
-            {
-                if (request.TextureWrap0 == TextureCoordinateMode.None)
-                {
-                    request.TextureWrap0 = TextureCoordinateMode.Wrap;
-                }
-
-                if (request.TextureWrap1 == TextureCoordinateMode.None)
-                {
-                    request.TextureWrap1= TextureCoordinateMode.Wrap;
-                }
-            }
-
-            if(request.FillType == FillType.Coloured)
-            {
-                request.TextureWrap0 = TextureCoordinateMode.None;
-                request.TextureWrap1 = TextureCoordinateMode.None;
-            }
+            NormaliseWrapModes(request.FillType, ref request.TextureWrap0, ref request.TextureWrap1);
 
             if (request.Vertices == null)
             {
@@ -317,31 +318,23 @@ namespace Yak2D.Graphics
                 request.Texture1 = new TextureReference(0UL);
             }
 
-            if (_cachedDrawStageKey != stage || _renderStageVisitor.CachedDrawStageModel == null)
-            {
-                _cachedDrawStageKey = stage;
-                var model = _renderStageManager.RetrieveStageModel(_cachedDrawStageKey);
-                if (model == null)
-                {
-                    throw new Yak2DException("Draw request failed. Requested DrawStage does not exist");
-                }
-                model.CacheInstanceInVisitor(_renderStageVisitor);
-            }
+            var model = RetrieveDrawStage(stage, "Draw request failed. Requested DrawStage does not exist or is not a DrawStage");
 
             var t0 = request.Texture0.Id;
             var t1 = request.Texture1.Id;
 
-            _renderStageVisitor.CachedDrawStageModel?.DrawToDynamicQueue(ref request.CoordinateSpace,
-                                                                         ref request.FillType,
-                                                                         ref request.Colour,
-                                                                         ref request.Vertices,
-                                                                         ref request.Indices,
-                                                                         ref t0,
-                                                                         ref t1,
-                                                                         ref request.TextureWrap0,
-                                                                         ref request.TextureWrap1,
-                                                                         ref request.Depth,
-                                                                         ref request.Layer);
+            model.DrawToDynamicQueue(ref request.CoordinateSpace,
+                                     ref request.FillType,
+                                     ref request.Colour,
+                                     ref request.Vertices,
+                                     ref request.Indices,
+                                     ref t0,
+                                     ref t1,
+                                     ref request.TextureWrap0,
+                                     ref request.TextureWrap1,
+                                     ref request.Depth,
+                                     ref request.Layer,
+                                     validate);
         }
 
         public void DrawString(IDrawStage stage,
@@ -591,6 +584,10 @@ namespace Yak2D.Graphics
             var drawRequests = new InternalDrawRequest[requests.Length];
             for (var r = 0; r < requests.Length; r++)
             {
+                var wrap0 = requests[r].TextureWrap0;
+                var wrap1 = requests[r].TextureWrap1;
+                NormaliseWrapModes(requests[r].FillType, ref wrap0, ref wrap1);
+
                 drawRequests[r] = new InternalDrawRequest
                 {
                     CoordinateSpace = requests[r].CoordinateSpace,
@@ -598,24 +595,24 @@ namespace Yak2D.Graphics
                     Vertices = requests[r].Vertices,
                     Indices = requests[r].Indices,
                     Colour = requests[r].Colour,
-                    Texture0 = requests[r].Texture0.Id,
-                    Texture1 = requests[r].Texture1.Id,
-                    TextureMode0 = requests[r].TextureWrap0,
-                    TextureMode1 = requests[r].TextureWrap1,
+                    Texture0 = requests[r].Texture0 == null ? 0UL : requests[r].Texture0.Id,
+                    Texture1 = requests[r].Texture1 == null ? 0UL : requests[r].Texture1.Id,
+                    TextureMode0 = wrap0,
+                    TextureMode1 = wrap1,
                     Depth = 0.0f,
                     Layer = 0
                 };
             }
 
-            if (CacheRenderStageModelInVisitor(stage))
+            var model = RetrieveDistortionStage(stage, "Unable to create persistent distortion draw queue, draw stage provided was invalid");
+
+            var drawQueueTag = model.AddPersistentQueue(drawRequests, validate);
+            if (drawQueueTag == null)
             {
-                var drawQueueTag = _renderStageVisitor.CachedDistortionEffectStageModel?.AddPersistentQueue(drawRequests, validate);
-                return new PersistentDistortionQueueReference(drawQueueTag.Id);
+                throw new Yak2DException("Unable to create persistent distortion queue, the distortion stage did not return a queue");
             }
-            else
-            {
-                throw new Yak2DException("Unable to create persistent distortion draw queue, draw stage provided was invalid");
-            }
+
+            return new PersistentDistortionQueueReference(drawQueueTag.Id);
         }
 
         public void RemovePersistentDistortQueue(IDistortionStage stage, IPersistentDistortionQueue queue)
@@ -635,14 +632,8 @@ namespace Yak2D.Graphics
 
         public void RemovePersistentDistortQueue(ulong stage, ulong queue)
         {
-            if (CacheRenderStageModelInVisitor(stage))
-            {
-                _renderStageVisitor.CachedDistortionEffectStageModel?.RemovePersistentQueue(queue);
-            }
-            else
-            {
-                throw new Yak2DException("Unable to remove persistent distortion draw queue, draw stage provided was invalid");
-            }
+            var model = RetrieveDistortionStage(stage, "Unable to remove persistent distortion draw queue, draw stage provided was invalid");
+            model.RemovePersistentQueue(queue);
         }
 
         public void ClearDynamicDistortionRequestQueue(IDistortionStage stage)
@@ -657,14 +648,8 @@ namespace Yak2D.Graphics
 
         public void ClearDynamicDistortionRequestQueue(ulong stage)
         {
-            if (CacheRenderStageModelInVisitor(stage))
-            {
-                _renderStageVisitor.CachedDistortionEffectStageModel?.ClearDynamicDrawQueue();
-            }
-            else
-            {
-                throw new Yak2DException("Unable to clear dynamic distortion draw queue, draw stage provided was invalid");
-            }
+            var model = RetrieveDistortionStage(stage, "Unable to clear dynamic distortion draw queue, draw stage provided was invalid");
+            model.ClearDynamicDrawQueue();
         }
 
         public void DrawDistortion(IDistortionStage stage,
@@ -794,33 +779,27 @@ namespace Yak2D.Graphics
                 request.Texture1 = new TextureReference(0UL);
             }
 
-            if (_cachedDistortionDrawStageKey != stage || _renderStageVisitor.CachedDistortionEffectStageModel == null)
-            {
-                _cachedDistortionDrawStageKey = stage;
-                var model = _renderStageManager.RetrieveStageModel(_cachedDistortionDrawStageKey);
-                if (model == null)
-                {
-                    throw new Yak2DException("DistortionDraw request failed. Requested DistortionDrawStage does not exist");
-                }
-                model.CacheInstanceInVisitor(_renderStageVisitor);
-            }
+            var model = RetrieveDistortionStage(stage, "DistortionDraw request failed. Requested DistortionDrawStage does not exist or is not a DistortionStage");
+
+            NormaliseWrapModes(request.FillType, ref request.TextureWrap0, ref request.TextureWrap1);
 
             var t0 = request.Texture0.Id;
             var t1 = request.Texture1.Id;
             var depth = 0.0f;
             var layer = 0;
 
-            _renderStageVisitor.CachedDistortionEffectStageModel?.DrawToDynamicQueue(ref request.CoordinateSpace,
-                                                                                     ref request.FillType,
-                                                                                     ref request.Colour,
-                                                                                     ref request.Vertices,
-                                                                                     ref request.Indices,
-                                                                                     ref t0,
-                                                                                     ref t1,
-                                                                                     ref request.TextureWrap0,
-                                                                                     ref request.TextureWrap1,
-                                                                                     ref depth,
-                                                                                     ref layer);
+            model.DrawToDynamicQueue(ref request.CoordinateSpace,
+                                     ref request.FillType,
+                                     ref request.Colour,
+                                     ref request.Vertices,
+                                     ref request.Indices,
+                                     ref t0,
+                                     ref t1,
+                                     ref request.TextureWrap0,
+                                     ref request.TextureWrap1,
+                                     ref depth,
+                                     ref layer,
+                                     validate);
         }
     }
 }
