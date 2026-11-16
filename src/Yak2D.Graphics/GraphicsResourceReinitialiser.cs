@@ -82,6 +82,7 @@ namespace Yak2D.Graphics
             _graphics.ReInitalise();
 
             _cameraManager.DestroyAllCameras();
+            _cameraManager.ProcessPendingDestruction();
             _pipelineFactory.ReInitialise();
             _renderStageManager.ReInitialise();
             _viewportManager.ReInitialise();

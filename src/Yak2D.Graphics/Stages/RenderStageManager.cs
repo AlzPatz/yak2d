@@ -103,8 +103,10 @@ namespace Yak2D.Graphics
                 {
                     _frameworkMessenger.Report("Warning: Renderstage Model was expected in collection to destroy, but does not exist (is null)");
                 }
-                else
+                else if (!stage.Item2)
                 {
+                    //Item2 (haveResourcesAlreadyBeenDisposed) is true on ReInitialise and Shutdown, where the device
+                    //and its resources are already gone, so the stage is only removed from the collection
                     model.DestroyResources();
                 }
 

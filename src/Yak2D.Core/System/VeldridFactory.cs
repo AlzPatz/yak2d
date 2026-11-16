@@ -12,26 +12,83 @@ namespace Yak2D.Core
     {
         public DisposeCollectorResourceFactory RawFactory { get; private set; }
 
+        //The DisposeCollector never forgets a resource, even once it is disposed. We track what we create so that
+        //disposed resources can be removed from it (PruneDisposed), keeping it bounded at roughly 2 x live + 256
+        private const int MinimumPruneThreshold = 256;
+
+        private readonly List<IDisposable> _tracked = new List<IDisposable>();
+        private int _pruneThreshold = MinimumPruneThreshold;
+
         public VeldridFactory(DisposeCollectorResourceFactory factory)
         {
             RawFactory = factory;
         }
 
-        public DeviceBuffer CreateBuffer(BufferDescription bufferDescription) => RawFactory?.CreateBuffer(bufferDescription);
+        private T Track<T>(T resource) where T : class, IDisposable
+        {
+            if (resource != null)
+            {
+                _tracked.Add(resource);
 
-        public CommandList CreateCommandList() => RawFactory?.CreateCommandList();
+                if (_tracked.Count > _pruneThreshold)
+                {
+                    PruneDisposed();
+                }
+            }
 
-        public Framebuffer CreateFramebuffer(FramebufferDescription framebufferDescription) => RawFactory?.CreateFramebuffer(framebufferDescription);
+            return resource;
+        }
 
-        public Pipeline CreateGraphicsPipeline(GraphicsPipelineDescription pipelineDescription) => RawFactory?.CreateGraphicsPipeline(pipelineDescription);
+        internal void PruneDisposed()
+        {
+            var collector = RawFactory?.DisposeCollector;
 
-        public ResourceLayout CreateResourceLayout(ResourceLayoutDescription resourceLayoutDescription) => RawFactory?.CreateResourceLayout(resourceLayoutDescription);
+            for (var n = _tracked.Count - 1; n >= 0; n--)
+            {
+                var resource = _tracked[n];
+                if (IsResourceDisposed(resource))
+                {
+                    collector?.Remove(resource);
+                    _tracked.RemoveAt(n);
+                }
+            }
 
-        public ResourceSet CreateResourceSet(ResourceSetDescription resourceSetDescription) => RawFactory?.CreateResourceSet(resourceSetDescription);
+            _pruneThreshold = Math.Max(MinimumPruneThreshold, 2 * _tracked.Count);
+        }
 
-        public Sampler CreateSampler(SamplerDescription samplerDescription) => RawFactory?.CreateSampler(samplerDescription);
+        private static bool IsResourceDisposed(IDisposable resource)
+        {
+            switch (resource)
+            {
+                case DeviceBuffer x: return x.IsDisposed;
+                case Texture x: return x.IsDisposed;
+                case TextureView x: return x.IsDisposed;
+                case Sampler x: return x.IsDisposed;
+                case ResourceLayout x: return x.IsDisposed;
+                case ResourceSet x: return x.IsDisposed;
+                case Framebuffer x: return x.IsDisposed;
+                case Pipeline x: return x.IsDisposed;
+                case Shader x: return x.IsDisposed;
+                case CommandList x: return x.IsDisposed;
+                default: return false; //Unknown types are treated as live
+            }
+        }
 
-        public Shader CreateShader(ShaderDescription shaderDescription) => RawFactory?.CreateShader(shaderDescription);
+        public DeviceBuffer CreateBuffer(BufferDescription bufferDescription) => Track(RawFactory?.CreateBuffer(bufferDescription));
+
+        public CommandList CreateCommandList() => Track(RawFactory?.CreateCommandList());
+
+        public Framebuffer CreateFramebuffer(FramebufferDescription framebufferDescription) => Track(RawFactory?.CreateFramebuffer(framebufferDescription));
+
+        public Pipeline CreateGraphicsPipeline(GraphicsPipelineDescription pipelineDescription) => Track(RawFactory?.CreateGraphicsPipeline(pipelineDescription));
+
+        public ResourceLayout CreateResourceLayout(ResourceLayoutDescription resourceLayoutDescription) => Track(RawFactory?.CreateResourceLayout(resourceLayoutDescription));
+
+        public ResourceSet CreateResourceSet(ResourceSetDescription resourceSetDescription) => Track(RawFactory?.CreateResourceSet(resourceSetDescription));
+
+        public Sampler CreateSampler(SamplerDescription samplerDescription) => Track(RawFactory?.CreateSampler(samplerDescription));
+
+        public Shader CreateShader(ShaderDescription shaderDescription) => Track(RawFactory?.CreateShader(shaderDescription));
 
         public Shader CreateShaderCompileFromSpirv(ShaderDescription shaderDescription)
         {
@@ -44,7 +101,7 @@ namespace Yak2D.Core
 
             if (stage == ShaderStages.Compute)
             {
-                return RawFactory?.CreateFromSpirv(shaderDescription);
+                return Track(RawFactory?.CreateFromSpirv(shaderDescription));
             }
 
             var otherStage = stage == ShaderStages.Vertex ? ShaderStages.Fragment : ShaderStages.Vertex;
@@ -59,7 +116,21 @@ namespace Yak2D.Core
             var shaders = RawFactory?.CreateFromSpirv(stage == ShaderStages.Vertex ? shaderDescription : otherShaderDescription,
                                                       stage == ShaderStages.Vertex ? otherShaderDescription : shaderDescription);
 
-            return shaders[stage == ShaderStages.Vertex ? 0 : 1];
+            if (shaders == null)
+            {
+                return null;
+            }
+
+            var requestedIndex = stage == ShaderStages.Vertex ? 0 : 1;
+            var requested = shaders[requestedIndex];
+            var unused = shaders[1 - requestedIndex];
+
+            //The partner stage was only compiled so the SPIRV cross-compile has a valid pair. It is not used, so dispose it
+            unused?.Dispose();
+
+            //Both are tracked so the disposed partner is pruned from the DisposeCollector
+            Track(unused);
+            return Track(requested);
         }
 
         private byte[] GenerateValidUnusedShaderBytes(ShaderStages stage)
@@ -93,10 +164,15 @@ namespace Yak2D.Core
             return null;
         }
 
-        public Texture CreateTexture(TextureDescription textureDescription) => RawFactory?.CreateTexture(textureDescription);
+        public Texture CreateTexture(TextureDescription textureDescription) => Track(RawFactory?.CreateTexture(textureDescription));
 
-        public TextureView CreateTextureView(Texture texture) => RawFactory?.CreateTextureView(texture);
+        public TextureView CreateTextureView(Texture texture) => Track(RawFactory?.CreateTextureView(texture));
 
-        public void DisposeAll() => RawFactory?.DisposeCollector.DisposeAll();
+        public void DisposeAll()
+        {
+            RawFactory?.DisposeCollector.DisposeAll();
+            _tracked.Clear();
+            _pruneThreshold = MinimumPruneThreshold;
+        }
     }
 }
