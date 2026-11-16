@@ -68,7 +68,7 @@ namespace Yak2D.Graphics
 
         private void ClearColourTarget(CommandList cl, RenderCommandQueueItem command)
         {
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.RenderTarget | GpuSurfaceType.Internal });
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.ClearTarget);
             //Textures (not rendertargets) are fixed content
             //Cannot use internal render targets as reserved for framework use
 
@@ -83,7 +83,7 @@ namespace Yak2D.Graphics
 
         private void ClearDepthTarget(CommandList cl, RenderCommandQueueItem command)
         {
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.RenderTarget | GpuSurfaceType.Internal });
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.ClearTarget);
             //Textures (not rendertargets) are fixed content and do not have depth
             //Cannot use internal render targets as reserved for framework use
 
@@ -108,8 +108,8 @@ namespace Yak2D.Graphics
 
         private void ProcessCopyStage(CommandList cl, RenderCommandQueueItem command)
         {
-            var source = _surfaceManager.RetrieveSurface(command.Texture0, new GpuSurfaceType[] { GpuSurfaceType.Internal });
-            var target = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
+            var source = _surfaceManager.RetrieveSurface(command.Texture0, DisallowedSurfaceTypes.Source);
+            var target = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
             _copyStageRenderer.Render(cl, source, target);
         }
 

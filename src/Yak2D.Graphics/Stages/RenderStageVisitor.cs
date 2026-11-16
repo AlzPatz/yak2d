@@ -82,7 +82,7 @@ namespace Yak2D.Graphics
         public void DispatchToRenderStage(IDrawStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
             stage.Process();
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
             var camera = _cameraManager.RetrieveCameraModel2D(command.Camera);
             _drawStageRenderer.Render(cl, stage, surface, camera);
         }
@@ -90,89 +90,90 @@ namespace Yak2D.Graphics
         public void DispatchToRenderStage(IDistortionStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
             stage.Process();
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
-            var source = _surfaceManager.RetrieveSurface(command.Texture0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
+            var source = _surfaceManager.RetrieveSurface(command.Texture0, DisallowedSurfaceTypes.Source);
             var camera = _cameraManager.RetrieveCameraModel2D(command.Camera);
             _distortionEffectStageRenderer.Render(cl, stage, source, surface, camera);
         }
 
         public void DispatchToRenderStage(IBloomStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
-            var source = _surfaceManager.RetrieveSurface(command.Texture0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
+            var source = _surfaceManager.RetrieveSurface(command.Texture0, DisallowedSurfaceTypes.Source);
             _bloomEffectStageRenderer.Render(cl, stage, source, surface);
         }
 
         public void DispatchToRenderStage(IBlur1DStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
-            var source = _surfaceManager.RetrieveSurface(command.Texture0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal }); ;
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
+            var source = _surfaceManager.RetrieveSurface(command.Texture0, DisallowedSurfaceTypes.Source); ;
             _blur1DEffectStageRenderer.Render(cl, stage, source, surface);
         }
 
         public void DispatchToRenderStage(IBlurStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
-            var source = _surfaceManager.RetrieveSurface(command.Texture0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
+            var source = _surfaceManager.RetrieveSurface(command.Texture0, DisallowedSurfaceTypes.Source);
             _blur2DEffectStageRenderer.Render(cl, stage, source, surface);
         }
 
         public void DispatchToRenderStage(IColourEffectsStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
-            var source = _surfaceManager.RetrieveSurface(command.Texture0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
+            var source = _surfaceManager.RetrieveSurface(command.Texture0, DisallowedSurfaceTypes.Source);
             _colourEffectStageRenderer.Render(cl, stage, surface, source);
         }
 
         public void DispatchToRenderStage(IMeshRenderStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
-            var source = _surfaceManager.RetrieveSurface(command.Texture0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
+            var source = _surfaceManager.RetrieveSurface(command.Texture0, DisallowedSurfaceTypes.Source);
             var camera = _cameraManager.RetrieveCameraModel3D(command.Camera);
             _meshRenderer.Render(cl, stage, source, surface, camera);
         }
 
         public void DispatchToRenderStage(IMixStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
-            var t0 = command.Camera == 0UL ? null : _surfaceManager.RetrieveSurface(command.Camera, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
-            var t1 = command.Texture0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
-            var t2 = command.Texture1 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture1, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
-            var t3 = command.SpareId0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.SpareId0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
-            var mix = command.SpareId1 == 0UL ? null : _surfaceManager.RetrieveSurface(command.SpareId1, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
+            var t0 = command.Camera == 0UL ? null : _surfaceManager.RetrieveSurface(command.Camera, DisallowedSurfaceTypes.Source);
+            var t1 = command.Texture0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture0, DisallowedSurfaceTypes.Source);
+            var t2 = command.Texture1 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture1, DisallowedSurfaceTypes.Source);
+            var t3 = command.SpareId0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.SpareId0, DisallowedSurfaceTypes.Source);
+            var mix = command.SpareId1 == 0UL ? null : _surfaceManager.RetrieveSurface(command.SpareId1, DisallowedSurfaceTypes.Source);
             _mixRenderer.Render(cl, stage, mix, t0, t1, t2, t3, surface);
         }
 
         public void DispatchToRenderStage(IStyleEffectsStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
-            var source = _surfaceManager.RetrieveSurface(command.Texture0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
+            var source = _surfaceManager.RetrieveSurface(command.Texture0, DisallowedSurfaceTypes.Source);
             _styleEffectRenderer.Render(cl, stage, source, surface);
         }
 
         public void DispatchToRenderStage(ICustomShaderStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
-            var surface = _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
-            var t0 = command.Camera == 0UL ? null : _surfaceManager.RetrieveSurface(command.Camera, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
-            var t1 = command.Texture0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
-            var t2 = command.Texture1 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture1, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
-            var t3 = command.SpareId0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.SpareId0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
+            var surface = _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
+            var t0 = command.Camera == 0UL ? null : _surfaceManager.RetrieveSurface(command.Camera, DisallowedSurfaceTypes.Source);
+            var t1 = command.Texture0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture0, DisallowedSurfaceTypes.Source);
+            var t2 = command.Texture1 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture1, DisallowedSurfaceTypes.Source);
+            var t3 = command.SpareId0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.SpareId0, DisallowedSurfaceTypes.Source);
             _customShaderRenderer.Render(cl, stage, t0, t1, t2, t3, surface);
         }
 
         public void DispatchToRenderStage(ICustomVeldridStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
-            var surface = command.Surface == 0UL ? null : _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
-            var t0 = command.Camera == 0UL ? null : _surfaceManager.RetrieveSurface(command.Camera, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
-            var t1 = command.Texture0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
-            var t2 = command.Texture1 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture1, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
-            var t3 = command.SpareId0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.SpareId0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
+            var surface = command.Surface == 0UL ? null : _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.StageTarget);
+            var t0 = command.Camera == 0UL ? null : _surfaceManager.RetrieveSurface(command.Camera, DisallowedSurfaceTypes.Source);
+            var t1 = command.Texture0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture0, DisallowedSurfaceTypes.Source);
+            var t2 = command.Texture1 == 0UL ? null : _surfaceManager.RetrieveSurface(command.Texture1, DisallowedSurfaceTypes.Source);
+            var t3 = command.SpareId0 == 0UL ? null : _surfaceManager.RetrieveSurface(command.SpareId0, DisallowedSurfaceTypes.Source);
             _customVeldridRenderer.Render(cl, stage, t0, t1, t2, t3, surface);
         }
 
         public void DispatchToRenderStage(ISurfaceCopyStageModel stage, CommandList cl, RenderCommandQueueItem command)
         {
-            var source = command.Surface == 0UL ? null : _surfaceManager.RetrieveSurface(command.Surface, new GpuSurfaceType[] { GpuSurfaceType.Texture, GpuSurfaceType.Internal });
+            //The copy reads source.Texture: textures and user render targets are valid sources, the window is not
+            var source = command.Surface == 0UL ? null : _surfaceManager.RetrieveSurface(command.Surface, DisallowedSurfaceTypes.Source);
             _surfaceCopyStageRenderer.Render(cl, stage, source);
         }
 

@@ -427,7 +427,7 @@ namespace Yak2D.Surface
 
             if (autoClearDepth && !hasDepthBuffer)
             {
-                autoClearColour = false;
+                autoClearDepth = false;
             }
 
             if (autoClearDepth)
@@ -490,7 +490,7 @@ namespace Yak2D.Surface
             {
                 for (var n = 0; n < disallowedTypes.Length; n++)
                 {
-                    if (disallowedTypes[n].HasFlag(surface.Type))
+                    if (surface.Type.HasFlag(disallowedTypes[n]))
                     {
                         _frameworkMessenger.Report(string.Concat("Unable return Gpu Surface id: ", id, " -> surface is tagged as incompatible for this operation"));
                         return null;

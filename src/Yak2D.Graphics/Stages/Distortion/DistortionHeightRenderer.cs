@@ -106,7 +106,7 @@ namespace Yak2D.Graphics
                 }
                 else
                 {
-                    var retrieved = _surfaceManager.RetrieveSurface(batch.Texture0, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
+                    var retrieved = _surfaceManager.RetrieveSurface(batch.Texture0, DisallowedSurfaceTypes.Source);
 
                     if (retrieved == target)
                     {
@@ -127,7 +127,7 @@ namespace Yak2D.Graphics
                 }
                 else
                 {
-                    var retrieved = _surfaceManager.RetrieveSurface(batch.Texture1, new GpuSurfaceType[] { GpuSurfaceType.SwapChainOutput, GpuSurfaceType.Internal });
+                    var retrieved = _surfaceManager.RetrieveSurface(batch.Texture1, DisallowedSurfaceTypes.Source);
 
                     if (retrieved == target)
                     {
