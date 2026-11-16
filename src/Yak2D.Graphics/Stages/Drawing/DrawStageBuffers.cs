@@ -227,13 +227,16 @@ namespace Yak2D.Graphics
 
         private float CalculateProcessedDepth(ref float depth, ref int layer)
         {
-            if (layer >= _maxNumberOfLayersForDepthScaling)
+            //Negative layers are drawn as layer 0 (clamped into a local so the caller's layer is not changed)
+            var effectiveLayer = layer < 0 ? 0 : layer;
+
+            if (effectiveLayer >= _maxNumberOfLayersForDepthScaling)
             {
-                GrowMaxNumberOfLayersToFit(layer);
+                GrowMaxNumberOfLayersToFit(effectiveLayer);
             }
 
             //Depths are 1.0 = Back, 0.0 = Front. Layers however are 0-> Back to Front
-            var layerStartFactor = 1.0f * layer * _layerDepthDelta;
+            var layerStartFactor = 1.0f * effectiveLayer * _layerDepthDelta;
             var layerStart = 1.0f - layerStartFactor;
             return layerStart - ((1.0f - depth) * _layerDepthDelta);
         }
@@ -244,10 +247,9 @@ namespace Yak2D.Graphics
         //   so an app ramping through layers 10, 11, 12... pays O(log L) growths rather than one per new layer
         // - the rebase ratio previousMax / currentMax is always a power of two (0.5 per doubling), which is exact in binary floating point,
         //   so rebased depths match freshly computed ones without drift across repeated growths (ratios like 10/11, 11/12... would not)
-        //Negative layers never trigger growth (the condition is layer >= max) and keep their existing behaviour:
-        // - with validate = true, DrawQueue.AddIfValid rejects them ("Add draw request failed: a negative layer number is not valid")
-        // - with the default validate = false they are queued, and CalculateProcessedDepth gives z >= 1 (exactly 1.0 only for layer -1 at depth 0),
-        //   i.e. at or behind the far clip plane, so they are not drawn. The rebase only clamps values below 0, so z >= 1 stays >= 1 after a growth
+        //Negative layers are clamped to layer 0 at the top of CalculateProcessedDepth:
+        // - with the default validate = false they are queued and drawn as layer 0 (z in [0, 1)), and they never trigger growth
+        // - with validate = true, DrawQueue.AddIfValid still rejects them ("Add draw request failed: a negative layer number is not valid")
         private void GrowMaxNumberOfLayersToFit(int layer)
         {
             var newMax = _maxNumberOfLayersForDepthScaling < 1 ? 1 : _maxNumberOfLayersForDepthScaling;

@@ -182,14 +182,36 @@ namespace Yak2D.Tests
         }
 
         [Fact]
-        public void DrawStageBuffers_NegativeLayer_DoesNotGrowMax()
+        public void DrawStageBuffers_NegativeLayer_ClampsToLayerZeroAndDoesNotGrowMax()
+        {
+            var buffers = CreateBuffersWithProductionLayerMax();
+
+            StageVertex(buffers, 0, -5, 0.5f);
+            StageVertex(buffers, 1, 0, 0.5f);
+
+            Assert.Equal(10, buffers.ReturnMaxNumberLayersForDepthScaling());
+
+            var negativeDepth = buffers.ReturnStagedVertexDepth(0);
+            Assert.True(negativeDepth >= 0.0f && negativeDepth < 1.0f, $"Negative layer depth {negativeDepth} is not in [0, 1)");
+            Assert.Equal(buffers.ReturnStagedVertexDepth(1), negativeDepth);
+        }
+
+        [Fact]
+        public void Claim6_NegativeLayer_StagesAsLayerZeroInClipRange()
         {
             var buffers = CreateBuffersWithProductionLayerMax();
 
             StageVertex(buffers, 0, -1, 0.5f);
+            StageVertex(buffers, 1, 0, 0.5f);
 
             Assert.Equal(10, buffers.ReturnMaxNumberLayersForDepthScaling());
-            Assert.True(buffers.ReturnStagedVertexDepth(0) >= 1.0f);
+
+            var depth0 = buffers.ReturnStagedVertexDepth(0);
+            var depth1 = buffers.ReturnStagedVertexDepth(1);
+
+            Assert.InRange(depth0, 0.0f, 1.0f);
+            Assert.True(depth0 < 1.0f, $"Layer -1 depth {depth0} is not < 1");
+            Assert.Equal(depth1, depth0);
         }
     }
 }

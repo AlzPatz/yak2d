@@ -16,7 +16,7 @@ namespace Yak2D
         /// <param name="drawStage">DrawStage reference</param>
         /// <param name="space">The coordinate space (world or screen) that the vertices should be transformed by</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         void SubmitDraw(IDrawStage drawStage,
                         CoordinateSpace space,
                         float depth,
@@ -26,7 +26,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="space">The coordinate space (world or screen) that the vertices should be transformed by</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         DrawRequest GenerateDrawRequest(CoordinateSpace space,
                                         float depth,
                                         int layer);

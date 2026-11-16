@@ -31,7 +31,7 @@ namespace Yak2D
         /// <param name="width">Width of the quad</param>
         /// <param name="height">Height of the quad</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="rotation_clockwise_radians">Clockwise rotation of quad around centre point in radians</param>
         /// <param name="texcoord_min_x">Texture coordinate of left edge of quad</param>
         /// <param name="texcoord_min_y">Texture coordinate of top edge of quad</param>
@@ -65,7 +65,7 @@ namespace Yak2D
         /// <param name="width">Width of the quad</param>
         /// <param name="height">Height of the quad</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="rotation_clockwise_radians">Clockwise rotation of quad around centre point in radians</param>
         /// <param name="texcoord_min_x">Texture coordinate of left edge of quad</param>
         /// <param name="texcoord_min_y">Texture coordinate of top edge of quad</param>
@@ -98,7 +98,7 @@ namespace Yak2D
         /// <param name="width">Width of the quad</param>
         /// <param name="height">Height of the quad</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="rotation_clockwise_radians">Clockwise rotation of quad around centre point in radians</param>
         void DrawColouredQuad(IDrawStage drawStage,
                                 CoordinateSpace space,
@@ -120,7 +120,7 @@ namespace Yak2D
         /// <param name="width">Width of the quad</param>
         /// <param name="height">Height of the quad</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="rotation_clockwise_radians">Clockwise rotation of quad around centre point in radians</param>
         void DrawColouredQuad(ulong drawStage,
                                 CoordinateSpace space,
@@ -143,7 +143,7 @@ namespace Yak2D
         /// <param name="numSides">The number of sides that polygon has (minimum 3 == triangle)</param>
         /// <param name="radius">Distance of each outer edge vertex point from centre before scaling</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="xScaling">Scalar of polygon's x-dimensions (before rotation)</param>
         /// <param name="yScaling">Scalar of polygon's y-dimensions (before rotation)</param>
         /// <param name="rotation_clockwise_radians">Clockwise rotation of final scaled polygon around centre point in radians</param>
@@ -170,7 +170,7 @@ namespace Yak2D
         /// <param name="numSides">The number of sides that polygon has (minimum 3 == triangle)</param>
         /// <param name="radius">Distance of each outer edge vertex point from centre before scaling</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="xScaling">Scalar of polygon's x-dimensions (before rotation)</param>
         /// <param name="yScaling">Scalar of polygon's y-dimensions (before rotation)</param>
         /// <param name="rotation_clockwise_radians">Clockwise rotation of final scaled polygon around centre point in radians</param>
@@ -196,7 +196,7 @@ namespace Yak2D
         /// <param name="width">Width of the line (thickness)</param>
         /// <param name="colour">An overall colour applied to all vertices at drawing</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="rounded">Set whether the ends of the lines are rounded</param>
         void DrawLine(IDrawStage drawStage,
                         CoordinateSpace space,
@@ -218,7 +218,7 @@ namespace Yak2D
         /// <param name="width">Width of the line (thickness)</param>
         /// <param name="colour">An overall colour applied to all vertices at drawing</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="rounded">Set whether the ends of the lines are rounded</param>
         void DrawLine(ulong drawStage,
                         CoordinateSpace space,
@@ -243,7 +243,7 @@ namespace Yak2D
         /// <param name="headWidth">Width arrow head at the widest point</param>
         /// <param name="colour">An overall colour applied to all vertices at drawing</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="rounded">Set whether the non-point end of the arrow is rounded</param>
         void DrawArrow(IDrawStage drawStage,
                         CoordinateSpace space,
@@ -269,7 +269,7 @@ namespace Yak2D
         /// <param name="headWidth">Width arrow head at the widest point</param>
         /// <param name="colour">An overall colour applied to all vertices at drawing</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="rounded">Set whether the non-point end of the arrow is rounded</param>
         void DrawArrow(ulong drawStage,
                         CoordinateSpace space,

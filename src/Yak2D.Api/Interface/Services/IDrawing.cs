@@ -138,7 +138,7 @@ namespace Yak2D
         /// <param name="texWrap0">Primary Texture Coordinate Wrap behaviour</param>
         /// <param name="texWrap1">Secondary Texure Coordinate Wrap behaviour</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0 (rejected when validate is true). The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue</param>
         void Draw(IDrawStage stage,
                     CoordinateSpace target,
@@ -168,7 +168,7 @@ namespace Yak2D
         /// <param name="texWrap0">Primary Texture Coordinate Wrap behaviour</param>
         /// <param name="texWrap1">Secondary Texure Coordinate Wrap behaviour</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0 (rejected when validate is true). The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue</param>
         void Draw(ulong stage,
                     CoordinateSpace target,
@@ -341,7 +341,7 @@ namespace Yak2D
         /// <param name="position">Position of text string (x dependent on justify, y is top)</param>
         /// <param name="justify">Horizontal positioning of text relative to position</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0 (rejected when validate is true). The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="font">Font reference to use, null uses a default font</param>
         /// <param name="useKerningsWhereAvaliable">Use font kerning data for spacing adjustments if font contains this data</param>
         void DrawString(IDrawStage stage,
@@ -367,7 +367,7 @@ namespace Yak2D
         /// <param name="position">Position of text string (x dependent on justify, y is top)</param>
         /// <param name="justify">Horizontal positioning of text relative to position</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0 (rejected when validate is true). The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="font">Font id to use</param>
         /// <param name="useKerningsWhereAvaliable">Use font kerning data for spacing adjustments if font contains this data</param>
         void DrawString(ulong stage,
@@ -394,7 +394,7 @@ namespace Yak2D
         /// <param name="position">Position of text string (x dependent on justify, y is top)</param>
         /// <param name="justify">Horizontal positioning of text relative to position</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">>= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0 (rejected when validate is true). The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="useKerningsWhereAvaliable">Use font kerning data for spacing adjustments if font contains this data</param>
         void DrawString(ulong stage,
                         CoordinateSpace target,

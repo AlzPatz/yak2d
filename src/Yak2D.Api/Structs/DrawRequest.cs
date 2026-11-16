@@ -62,7 +62,7 @@ namespace Yak2D
         public float Depth;
 
         /// <summary>
-        /// >= 0. The layer that these vertices belong too, lower layers are drawn behind higher layers
+        /// Negative values are treated as 0 (rejected when validate is true). The layer that these vertices belong too, lower layers are drawn behind higher layers
         /// </summary>
         public int Layer;
     }
