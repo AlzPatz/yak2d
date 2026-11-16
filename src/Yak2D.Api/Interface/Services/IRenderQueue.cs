@@ -373,14 +373,14 @@ namespace Yak2D
 
         /// <summary>
         /// Sets the portion of the render surfaces that subsequent redner operations will draw too
-        /// The user must clear the viewport if subsequent rendering operations wish to draw to entire surfaces
+        /// The viewport applies to subsequent rendering operations until RemoveViewport() or the end of the frame (it is reset at the start of each frame)
         /// </summary>
         /// <param name="viewport">The Viewport reference to apply to subsequent rendering operations</param>
         void SetViewport(IViewport viewport);
 
         /// <summary>
         /// Sets the portion of the render surfaces that subsequent redner operations will draw too
-        /// The user must clear the viewport if subsequent rendering operations wish to draw to entire surfaces
+        /// The viewport applies to subsequent rendering operations until RemoveViewport() or the end of the frame (it is reset at the start of each frame)
         /// </summary>
         /// <param name="viewport">The Viewport id to apply to subsequent rendering operations</param>
         void SetViewport(ulong viewport);

@@ -69,6 +69,7 @@ namespace Yak2D.Graphics
         {
             RenderingComplete = false;
             _renderCommandQueue.Reset();
+            _viewportManager.ClearActiveViewport();
             _renderStageManager.PrepareForDrawing();
             QueueAutoClearSurfaces();
         }

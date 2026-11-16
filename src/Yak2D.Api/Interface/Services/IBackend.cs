@@ -18,7 +18,7 @@ namespace Yak2D
 
 		/// <summary>
 		/// Sets new Graphis API (will not action if platform is not supported or requested API is the same as that currently in use)
-		/// Note: upon any API change, all framework resources will be destroyed and a call to [re-]CreateResources in the application will be made
+		/// Note: upon any API change, all framework resources are destroyed and the application receives FrameworkMessage.GraphicsDeviceRecreated; recreate resources there
 		/// </summary>
 		/// <param name="api">The Graphis API requested</param>
 		void SetGraphicsApi(GraphicsApi api);

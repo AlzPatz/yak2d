@@ -23,7 +23,8 @@ namespace Yak2D.Tests
                                                      ICameraManager cameras = null,
                                                      ISystemComponents components = null,
                                                      IRenderCommandQueue queue = null,
-                                                     IRenderStageManager stages = null)
+                                                     IRenderStageManager stages = null,
+                                                     IViewportManager viewports = null)
         {
             components ??= Substitute.For<ISystemComponents>();
             components.Device.Returns(device);
@@ -43,7 +44,7 @@ namespace Yak2D.Tests
                                       stages ?? Substitute.For<IRenderStageManager>(),
                                       Substitute.For<IRenderStageVisitor>(),
                                       surfaces ?? Substitute.For<IGpuSurfaceManager>(),
-                                      Substitute.For<IViewportManager>(),
+                                      viewports ?? Substitute.For<IViewportManager>(),
                                       Substitute.For<IFontManager>(),
                                       cameras ?? Substitute.For<ICameraManager>(),
                                       Substitute.For<IFrameworkDebugOverlay>());
@@ -347,6 +348,20 @@ namespace Yak2D.Tests
             RunFrame(graphics, device);
 
             Assert.Equal(2, device.PresentCount);
+        }
+
+        [Fact]
+        public void Claim3_Bug_PrepareForDrawing_ClearsActiveViewport()
+        {
+            //A viewport left set at the end of one frame must not carry into the next frame's render steps
+            var device = Substitute.For<IDevice>();
+            var messenger = Substitute.For<IFrameworkMessenger>();
+            var viewportManager = Substitute.For<IViewportManager>();
+            var graphics = CreateGraphics(device, messenger, viewports: viewportManager);
+
+            graphics.PrepareForDrawing();
+
+            viewportManager.Received(1).ClearActiveViewport();
         }
     }
 }

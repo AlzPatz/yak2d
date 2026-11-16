@@ -23,7 +23,7 @@ namespace Yak2D
         void ProcessMessage(FrameworkMessage msg, IServices yak);
 
         /// <summary>
-        /// Called whenever framework related resources should be created, including once at start up and whenever resources are lost (such as graphics device change). An application should be able to restore all required resources at any moment this is called
+        /// Called once at startup. After a graphics device reset Yak2D does not call it again: every Yak2D resource is gone, and the application receives <see cref="FrameworkMessage.GraphicsDeviceRecreated"/>, on which it should recreate them (calling CreateResources itself is the simple way)
         /// </summary>
         /// <param name="yak">Collection of framework user services</param>
         bool CreateResources(IServices yak);
