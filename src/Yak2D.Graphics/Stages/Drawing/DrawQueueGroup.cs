@@ -192,18 +192,15 @@ namespace Yak2D.Graphics
             PersistentQueues.RemoveAt(index);
 
             //Shift all later persistent queue data downwards if there are queues after the one removed
-            if (index < PersistentQueues.Count)
+            for (var q = index; q < PersistentQueues.Count; q++)
             {
-                for (var q = index; q < PersistentQueues.Count; q++)
-                {
-                    var newStartVertexPosition = index == 0 ? 0 : PersistentQueues[index - 1].BufferPositionOfFirstVertex + PersistentQueues[index - 1].Queue.Data.NumVerticesUsed;
-                    var newStartIndexPosition = index == 0 ? 0 : PersistentQueues[index - 1].BufferPositionOfFirstIndex + PersistentQueues[index - 1].Queue.Data.NumIndicesUsed;
+                var newStartVertexPosition = q == 0 ? 0 : PersistentQueues[q - 1].BufferPositionOfFirstVertex + PersistentQueues[q - 1].Queue.Data.NumVerticesUsed;
+                var newStartIndexPosition = q == 0 ? 0 : PersistentQueues[q - 1].BufferPositionOfFirstIndex + PersistentQueues[q - 1].Queue.Data.NumIndicesUsed;
 
-                    PersistentQueues[index].BufferPositionOfFirstVertex = newStartVertexPosition;
-                    PersistentQueues[index].BufferPositionOfFirstIndex = newStartIndexPosition;
+                PersistentQueues[q].BufferPositionOfFirstVertex = newStartVertexPosition;
+                PersistentQueues[q].BufferPositionOfFirstIndex = newStartIndexPosition;
 
-                    LoadPersistentQueueDataToGpu(PersistentQueues[index]);
-                }
+                LoadPersistentQueueDataToGpu(PersistentQueues[q]);
             }
 
             SetDynamicBufferFirstTriangleIndexToOneAfterPersistentQueues();

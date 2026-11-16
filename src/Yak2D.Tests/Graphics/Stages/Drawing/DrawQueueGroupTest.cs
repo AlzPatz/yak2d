@@ -16,7 +16,7 @@ namespace Yak2D.Tests
         //(mostly as we want the render to have direct access to buffers and we expose the queues publically for testing)
         //As DrawStageModel is now just a pass-through / delegater, there is currently no testing for that class
 
-        private IDrawQueueGroup CreateAQueueGroup()
+        private IDrawQueueGroup CreateAQueueGroup(IQueueToBufferBlitter blitter = null)
         {
             var messenger = Substitute.For<IFrameworkMessenger>();
             var idGenerator = new IdGenerator(messenger);
@@ -28,7 +28,7 @@ namespace Yak2D.Tests
             });
             var queueFactory = new DrawQueueFactory(messenger, properties);
             var buffers = Substitute.For<IDrawStageBuffers>();
-            var blitter = Substitute.For<IQueueToBufferBlitter>();
+            blitter = blitter ?? Substitute.For<IQueueToBufferBlitter>();
 
             var queues = new DrawQueueGroup(idGenerator, queueFactory, buffers, blitter, false);
 
@@ -159,6 +159,74 @@ namespace Yak2D.Tests
 
             Assert.Equal(dynamicQueueVertexStartIndex, queues.DynamicQueue.BufferPositionOfFirstVertex);
             Assert.Equal(dynamicQueueIndicesStartIndex, queues.DynamicQueue.BufferPositionOfFirstIndex);
+        }
+
+        [Fact]
+        public void DrawQueueGroup_RemoveFirstOfFourPersistentQueues_RemainingQueuesAreContiguous()
+        {
+            var queues = CreateAQueueGroup();
+
+            var first = queues.CreateNewPersistentQueue(CreateASetOfDrawRequests(1, 4, 6), false);
+            queues.CreateNewPersistentQueue(CreateASetOfDrawRequests(1, 8, 12), false);
+            queues.CreateNewPersistentQueue(CreateASetOfDrawRequests(1, 12, 18), false);
+            queues.CreateNewPersistentQueue(CreateASetOfDrawRequests(1, 16, 24), false);
+
+            queues.RemovePersistentQueue(first.Id);
+
+            Assert.Equal(3, queues.PersistentQueues.Count);
+
+            Assert.Equal(0, queues.PersistentQueues[0].BufferPositionOfFirstVertex);
+            Assert.Equal(8, queues.PersistentQueues[1].BufferPositionOfFirstVertex);
+            Assert.Equal(20, queues.PersistentQueues[2].BufferPositionOfFirstVertex);
+
+            Assert.Equal(0, queues.PersistentQueues[0].BufferPositionOfFirstIndex);
+            Assert.Equal(12, queues.PersistentQueues[1].BufferPositionOfFirstIndex);
+            Assert.Equal(30, queues.PersistentQueues[2].BufferPositionOfFirstIndex);
+
+            Assert.Equal(36, queues.DynamicQueue.BufferPositionOfFirstVertex);
+            Assert.Equal(54, queues.DynamicQueue.BufferPositionOfFirstIndex);
+        }
+
+        [Fact]
+        public void DrawQueueGroup_RemoveFirstOfFourPersistentQueues_EachShiftedQueueUploadedOnce()
+        {
+            var blitter = Substitute.For<IQueueToBufferBlitter>();
+            var queues = CreateAQueueGroup(blitter);
+
+            var first = queues.CreateNewPersistentQueue(CreateASetOfDrawRequests(1, 4, 6), false);
+            queues.CreateNewPersistentQueue(CreateASetOfDrawRequests(1, 8, 12), false);
+            queues.CreateNewPersistentQueue(CreateASetOfDrawRequests(1, 12, 18), false);
+            queues.CreateNewPersistentQueue(CreateASetOfDrawRequests(1, 16, 24), false);
+
+            queues.RemovePersistentQueue(first.Id);
+
+            foreach (var w in queues.PersistentQueues)
+            {
+                blitter.Received(1).UnpackAndTransferToGpu(w, Arg.Any<IDrawStageBuffers>());
+            }
+
+            blitter.Received(3).UnpackAndTransferToGpu(Arg.Any<QueueWrap>(), Arg.Any<IDrawStageBuffers>());
+        }
+
+        [Fact]
+        public void DrawQueueGroup_FifoChurnOfPersistentQueues_DynamicQueueStartDoesNotGrow()
+        {
+            var queues = CreateAQueueGroup();
+
+            for (var n = 0; n < 3; n++)
+            {
+                queues.CreateNewPersistentQueue(CreateASetOfDrawRequests(1, 4, 6), false);
+            }
+
+            for (var cycle = 0; cycle < 50; cycle++)
+            {
+                queues.RemovePersistentQueue(queues.PersistentQueues[0].Id);
+                queues.CreateNewPersistentQueue(CreateASetOfDrawRequests(1, 4, 6), false);
+            }
+
+            Assert.Equal(3, queues.PersistentQueues.Count);
+            Assert.Equal(12, queues.DynamicQueue.BufferPositionOfFirstVertex);
+            Assert.Equal(18, queues.DynamicQueue.BufferPositionOfFirstIndex);
         }
     }
 }
