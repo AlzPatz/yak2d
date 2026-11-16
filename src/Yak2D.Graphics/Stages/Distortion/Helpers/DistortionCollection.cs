@@ -44,6 +44,11 @@ namespace Yak2D.Graphics
                                     float initialRotation,
                                     float finalRotation)
         {
+            if (durationInSeconds <= 0.0f)
+            {
+                throw new Yak2DException("Distortion item duration must be greater than zero seconds");
+            }
+
             if (_numActive == _collectionSize)
             {
                 DoubleCollectionSize();

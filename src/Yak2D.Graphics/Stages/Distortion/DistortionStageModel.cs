@@ -9,6 +9,20 @@ namespace Yak2D.Graphics
         public new void SendToRenderStage(IRenderStageVisitor visitor, CommandList cl, RenderCommandQueueItem command) => visitor.DispatchToRenderStage(this, cl, command);
         public new void CacheInstanceInVisitor(IRenderStageVisitor visitor) => visitor.CacheStageModel(this);
 
+        //Re-implements IRenderStageModel.DestroyResources (DrawStageModel's is not virtual) so the internal surfaces and uniform are freed too
+        public new void DestroyResources()
+        {
+            base.DestroyResources();
+
+            _surfaceManager.DestroySurface(_heightMapSurfaceId);
+            _surfaceManager.DestroySurface(_gradientShiftSurfaceId);
+
+            //Set before the layout and buffer it references
+            InternalSurfacePixelShiftUniform?.Dispose();
+            _pixelSizeFactorResourceLayout?.Dispose();
+            _pixelSizeFactorBuffer?.Dispose();
+        }
+
         public GpuSurface HeightMapSurface { get; private set; }
         public GpuSurface GradientShiftSurface { get; private set; }
         public ResourceSet InternalSurfacePixelShiftUniform { get; private set; }
@@ -20,6 +34,7 @@ namespace Yak2D.Graphics
         private ulong _heightMapSurfaceId;
         private ulong _gradientShiftSurfaceId;
         private DeviceBuffer _pixelSizeFactorBuffer;
+        private ResourceLayout _pixelSizeFactorResourceLayout;
 
         private DistortionEffectConfiguration _current;
         private DistortionEffectConfiguration _previous;
@@ -53,14 +68,14 @@ namespace Yak2D.Graphics
             //Duped from renderer
             _pixelSizeFactorBuffer = _systemComponents.Factory.CreateBuffer(new BufferDescription(PixelSizeUniform.SizeInBytes, BufferUsage.UniformBuffer | BufferUsage.Dynamic));
 
-            var pixelSizeFactorBufferResourceLayout = _systemComponents.Factory.CreateResourceLayout(
+            _pixelSizeFactorResourceLayout = _systemComponents.Factory.CreateResourceLayout(
                 new ResourceLayoutDescription(
                     new ResourceLayoutElementDescription("PixelSizeFactor", ResourceKind.UniformBuffer, ShaderStages.Fragment)
                 )
             );
 
             InternalSurfacePixelShiftUniform = _systemComponents.Factory.CreateResourceSet(
-                    new ResourceSetDescription(pixelSizeFactorBufferResourceLayout, _pixelSizeFactorBuffer)
+                    new ResourceSetDescription(_pixelSizeFactorResourceLayout, _pixelSizeFactorBuffer)
             );
 
             var factor = new PixelSizeUniform

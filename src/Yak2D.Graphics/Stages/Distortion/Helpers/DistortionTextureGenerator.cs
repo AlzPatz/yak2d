@@ -30,13 +30,13 @@ namespace Yak2D.Graphics
                 rgba[p] = RgbaBytes.FromFloats(
                             value > 0.0f ? value : 0.0f,
                             value < 0.0f ? -value : 0.0f,
-                            0.0f, 0.2f //Alpha 1 so we can review it in normal draw pipeline
+                            0.0f, 1.0f //Alpha 1 so we can review it in normal draw pipeline
                         );
             }
             return _gpuSurfaceManager.CreateRgbaTextureFromPixelData(textureWidth, textureHeight, rgba, SamplerType.Anisotropic, true, false);
         }
 
-        private float[] ConcentricSinusoidal(uint textureWidth, uint textureHeight, int numHalfWaves, bool taperInner, bool taperOuter, SineWavePoint centreWaveStartPoint, float maxAmplitude)
+        private float[] ConcentricSinusoidal(uint textureWidth, uint textureHeight, int numQuarterWaves, bool taperInner, bool taperOuter, SineWavePoint centreWaveStartPoint, float maxAmplitude)
         {
             var data = new float[textureWidth * textureHeight];
 
@@ -93,7 +93,7 @@ namespace Yak2D.Graphics
                                 break;
                         }
 
-                        var totalAngleOverOscillations = 0.5f * (float)Math.PI * numHalfWaves;
+                        var totalAngleOverOscillations = 0.5f * (float)Math.PI * numQuarterWaves;
 
                         var rads = initAngleRads + (linearFactor * totalAngleOverOscillations);
 
