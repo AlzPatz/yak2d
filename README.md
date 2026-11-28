@@ -8,6 +8,8 @@ Quickly create 2D games and prototypes that run on all major desktop operating s
 
 yak2D is a .NET 10 library, built upon [NeoVeldrid](https://www.nuget.org/packages/NeoVeldrid) (a maintained fork of the [Veldrid](https://github.com/mellinoe/veldrid) cross-platform, graphics API agnostic rendering library). Application windowing and input are handled by SDL2, which is bundled with the NuGet package - there are no native libraries to install.
 
+For better or worse 99% of yak2d is hand chiseled code, the distillation of numerous "engine", and limited games :), efforts over a couple of decades. Naively produced prior to the world of llms. Recent minor updates have employed the mechanical minds.
+
 **Supported Desktop Platforms: Windows, Linux and macOS** (x64 and arm64)
 
 **Supported Graphics APIs: Direct3D 11, Vulkan, OpenGL** *(Metal support is currently disabled; macOS runs on OpenGL, or Vulkan via MoltenVK)*
