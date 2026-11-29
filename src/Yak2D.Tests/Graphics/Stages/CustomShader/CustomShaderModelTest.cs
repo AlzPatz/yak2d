@@ -1,3 +1,4 @@
+using System.Linq;
 using NSubstitute;
 using NeoVeldrid;
 using Xunit;
@@ -113,8 +114,9 @@ namespace Yak2D.Tests
             var model = SetUpModelForSimpleAccessTests(messenger, components);
 
             model.SetUniformValue<float>("test", 0.5f);
+            model.Update(0.016f);
 
-            components.Device.Received(1).UpdateBuffer(Arg.Any<DeviceBuffer>(), Arg.Any<uint>(), ref Arg.Any<float>());
+            Assert.Equal(1, components.Device.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IDevice.UpdateBuffer)));
         }
 
         [Fact]
@@ -125,8 +127,9 @@ namespace Yak2D.Tests
             var model = SetUpModelForSimpleAccessTests(messenger, components);
 
             model.SetUniformValue<float>("test", new float[] { 0.5f, 0.5f });
+            model.Update(0.016f);
 
-            components.Device.Received(1).UpdateBuffer(Arg.Any<DeviceBuffer>(), Arg.Any<uint>(), Arg.Any<float[]>());
+            Assert.Equal(1, components.Device.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IDevice.UpdateBuffer)));
         }
 
         private ResourceLayoutElementDescription[][] CaptureUniformDescriptions(bool useSpirvCompile)

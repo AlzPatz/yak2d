@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using NeoVeldrid;
 using Yak2D.Internal;
 
@@ -70,7 +72,14 @@ namespace Yak2D.Graphics
         private readonly BlendState _blendState;
         private readonly bool _useSpirvCompile;
 
+        private const int MaxTextureUniforms = 4;
+
         private UniformBuffer[] _uniformBuffers;
+        //Per uniform index, alongside _uniformBuffers: the resource layout made for each data uniform (kept so it
+        //can be disposed), and the latest bytes set by the user, uploaded in Update when dirty
+        private ResourceLayout[] _uniformLayouts;
+        private byte[][] _pendingUniformBytes;
+        private bool[] _uniformDirty;
         private Dictionary<string, int> _uniformBufferNameLookup;
         private ShaderPackage _shaderPackage;
 
@@ -104,7 +113,26 @@ namespace Yak2D.Graphics
 
         private void Initialise()
         {
-            _uniformBuffers = new UniformBuffer[_userUniformDescriptions.Length];
+            //Reject the description before creating anything. Skipping a texture uniform would leave the pipeline
+            //with fewer resource sets than NumberUserUniforms and shift every later binding
+            var textureCount = 0;
+            foreach (var desc in _userUniformDescriptions)
+            {
+                if (desc.UniformType == ShaderUniformType.Texture)
+                {
+                    textureCount++;
+                }
+            }
+            if (textureCount > MaxTextureUniforms)
+            {
+                throw new Yak2DException("Custom shader stages support at most 4 texture uniforms");
+            }
+
+            var numUniforms = _userUniformDescriptions.Length;
+            _uniformBuffers = new UniformBuffer[numUniforms];
+            _uniformLayouts = new ResourceLayout[numUniforms];
+            _pendingUniformBytes = new byte[numUniforms][];
+            _uniformDirty = new bool[numUniforms];
             _uniformBufferNameLookup = new Dictionary<string, int>();
 
             CreateShaders();
@@ -130,7 +158,6 @@ namespace Yak2D.Graphics
 
             var numUniforms = _userUniformDescriptions.Length;
 
-            var textureCount = 0;
             for (var n = 0; n < numUniforms; n++)
             {
                 var desc = _userUniformDescriptions[n];
@@ -138,13 +165,6 @@ namespace Yak2D.Graphics
                 switch (desc.UniformType)
                 {
                     case ShaderUniformType.Texture:
-                        if (textureCount >= 4)
-                        {
-                            _frameworkMessenger.Report("Customer Shader has more than 4 textures, not currently allowed, skipping uniform");
-                            continue;
-                        }
-                        textureCount++;
-
                         //Element order is fixed: texture at binding 0, sampler at binding 1, because every surface's
                         //resource set is built that way (GpuSurfaceFactory.GenerateCachedTextureLayout). Only the names
                         //depend on the path. NeoVeldrid's OpenGL backend binds a texture by looking up the element's name
@@ -168,8 +188,9 @@ namespace Yak2D.Graphics
                             new ResourceLayoutElementDescription(desc.Name, ResourceKind.UniformBuffer, ShaderStages.Fragment)
                         };
                         uniformDescriptions.Add(description);
-                        var buffer = CreateUniformBuffer(description, desc);
+                        var buffer = CreateUniformBuffer(description, desc, out var resourceLayout);
                         _uniformBuffers[n] = buffer;
+                        _uniformLayouts[n] = resourceLayout;
                         _uniformBufferNameLookup.Add(desc.Name, n);
                         break;
                 }
@@ -206,11 +227,11 @@ namespace Yak2D.Graphics
                                                                _useSpirvCompile);
         }
 
-        private UniformBuffer CreateUniformBuffer(ResourceLayoutElementDescription[] description, ShaderUniformDescription desc)
+        private UniformBuffer CreateUniformBuffer(ResourceLayoutElementDescription[] description, ShaderUniformDescription desc, out ResourceLayout resourceLayout)
         {
             var buffer = _systemComponents.Factory.CreateBuffer(new BufferDescription(desc.SizeInBytes, BufferUsage.UniformBuffer | BufferUsage.Dynamic));
 
-            var resourceLayout = _systemComponents.Factory.CreateResourceLayout(
+            resourceLayout = _systemComponents.Factory.CreateResourceLayout(
                 new ResourceLayoutDescription(
                     description
                 )
@@ -241,8 +262,9 @@ namespace Yak2D.Graphics
         {
             if (_uniformBufferNameLookup.ContainsKey(uniformName))
             {
-                var buffer = _uniformBuffers[_uniformBufferNameLookup[uniformName]].Buffer;
-                _systemComponents.Device.UpdateBuffer(buffer, 0, ref data);
+                //Deferred to Update: the Dynamic buffer may still be read by the previous frame here
+                //sizeof(T) bytes, as the old UpdateBuffer(ref T) call wrote
+                StorePendingUniformBytes(_uniformBufferNameLookup[uniformName], MemoryMarshal.AsBytes(new ReadOnlySpan<T>(ref data)));
             }
             else
             {
@@ -254,8 +276,9 @@ namespace Yak2D.Graphics
         {
             if (_uniformBufferNameLookup.ContainsKey(uniformName))
             {
-                var buffer = _uniformBuffers[_uniformBufferNameLookup[uniformName]].Buffer;
-                _systemComponents.Device.UpdateBuffer(buffer, 0, dataArray);
+                //Deferred to Update: the Dynamic buffer may still be read by the previous frame here
+                //sizeof(T) * length bytes, as the old UpdateBuffer(T[]) call wrote
+                StorePendingUniformBytes(_uniformBufferNameLookup[uniformName], MemoryMarshal.AsBytes(dataArray.AsSpan()));
             }
             else
             {
@@ -263,16 +286,86 @@ namespace Yak2D.Graphics
             }
         }
 
-        public void DestroyResources()
+        private void StorePendingUniformBytes(int index, ReadOnlySpan<byte> bytes)
         {
-            foreach (var uniform in _uniformBuffers)
+            var pending = _pendingUniformBytes[index];
+            if (pending == null || pending.Length != bytes.Length)
             {
-                uniform?.Buffer?.Dispose();
-                uniform?.ResouceSet?.Dispose();
+                pending = new byte[bytes.Length];
+                _pendingUniformBytes[index] = pending;
             }
-            Pipeline?.Dispose();
+            bytes.CopyTo(pending);
+            _uniformDirty[index] = true;
         }
 
-        public void Update(float seconds) { }
+        public void DestroyResources()
+        {
+            //Resource sets and pipeline first, then what they reference
+            if (_uniformBuffers != null)
+            {
+                foreach (var uniform in _uniformBuffers)
+                {
+                    uniform?.ResouceSet?.Dispose();
+                }
+            }
+            Pipeline?.Dispose();
+
+            if (_uniformBuffers != null)
+            {
+                foreach (var uniform in _uniformBuffers)
+                {
+                    uniform?.Buffer?.Dispose();
+                }
+            }
+
+            if (_uniformLayouts != null)
+            {
+                foreach (var layout in _uniformLayouts)
+                {
+                    layout?.Dispose();
+                }
+            }
+
+            //The shader loader creates new shaders and layouts per package (no cache), so the stage owns them
+            var shaders = _shaderPackage?.Description.Shaders;
+            if (shaders != null)
+            {
+                foreach (var shader in shaders)
+                {
+                    shader?.Dispose();
+                }
+            }
+
+            var packageLayouts = _shaderPackage?.UniformResourceLayout;
+            if (packageLayouts != null)
+            {
+                foreach (var layout in packageLayouts)
+                {
+                    layout?.Dispose();
+                }
+            }
+        }
+
+        //Graphics.Render runs stage Update after the previous frame has completed, so dirty uniforms upload here
+        public void Update(float seconds)
+        {
+            for (var n = 0; n < _uniformDirty.Length; n++)
+            {
+                if (!_uniformDirty[n])
+                {
+                    continue;
+                }
+
+                _uniformDirty[n] = false;
+
+                var bytes = _pendingUniformBytes[n];
+                if (bytes == null || bytes.Length == 0)
+                {
+                    continue;
+                }
+
+                _systemComponents.Device.UpdateBuffer(_uniformBuffers[n].Buffer, 0, bytes);
+            }
+        }
     }
 }
