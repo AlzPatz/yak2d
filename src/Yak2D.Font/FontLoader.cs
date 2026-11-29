@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Yak2D.Internal;
 
 namespace Yak2D.Font
@@ -15,6 +17,8 @@ namespace Yak2D.Font
         private readonly IAssembly _fontsAssembly;
 
         private readonly StartupConfig _startUpProperties;
+
+        private static readonly Regex _sizeSuffixRegex = new Regex(@"^[_-]?[0-9]+\.fnt$", RegexOptions.CultureInvariant);
 
         public FontLoader(  IApplicationAssembly applicationAssembly,
                             IFontsAssembly fontsAssembly, 
@@ -42,19 +46,37 @@ namespace Yak2D.Font
 
             var resourceNames = isFrameworkInternal ? _fontsAssembly.GetManifestResourceNames() : _applicationAssembly.GetManifestResourceNames();
 
-            //Find all .fnt files that start with full search path
-            var matches = resourceNames.Where(x => x.Contains(fullSearchPath)).Where(x => x.Contains(".fnt")).ToList();
+            //Find all .fnt files that start with full search path followed by an optional size suffix
+            var matches = (resourceNames ?? Enumerable.Empty<string>()).Where(x => IsSubFontMatch(x, fullSearchPath)).ToList();
 
             return matches;
         }
 
         public List<string> FindDotFntFileNamePartialMatchesFromFileResource(string providedAssetPathNameWithoutAssemblyOrExtension)
         {
-            var files = _fileSystem.GetFilesInDirectory(_startUpProperties.FontFolder, "*.*", SearchOption.AllDirectories);
+            var files = _fileSystem.GetFilesInDirectory(_startUpProperties.FontFolder, "*.*", SearchOption.AllDirectories) ?? new string[0];
 
-            var matches = files.Where(x => x.Contains(providedAssetPathNameWithoutAssemblyOrExtension)).Where(x => x.Contains(".fnt")).ToList();
+            //Directory separators differ by OS ('\' on Windows), so compare with both sides normalised to '/'
+            //but return the original paths so they can be opened as given by the file system
+            var search = (providedAssetPathNameWithoutAssemblyOrExtension ?? string.Empty).Replace('\\', '/');
+
+            var matches = files.Where(x => x != null && IsSubFontMatch(x.Replace('\\', '/'), search)).ToList();
 
             return matches;
+        }
+
+        //A sub font file is the search path followed by ".fnt", or by an optional '_' / '-' and digits then ".fnt"
+        //(the BMFont size-suffix convention, e.g. "notosans_22.fnt"). Case-sensitive
+        private static bool IsSubFontMatch(string candidate, string prefix)
+        {
+            if (candidate == null || prefix == null || !candidate.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var remainder = candidate.Substring(prefix.Length);
+
+            return remainder == ".fnt" || _sizeSuffixRegex.IsMatch(remainder);
         }
 
         public Stream LoadEmbeddedStream(bool isFrameworkInternal, string resourcePathName)
@@ -121,6 +143,7 @@ namespace Yak2D.Font
             }).ToList();
 
             var textures = new List<ITexture>();
+            var anyPageTextureFailed = false;
 
             texturePathsWithoutBasePathsWithoutFileExtension.ForEach(texturePath =>
             {
@@ -143,13 +166,37 @@ namespace Yak2D.Font
                 {
                     textures.Add(texture);
                 }
+                else
+                {
+                    anyPageTextureFailed = true;
+                }
             });
 
-            if (textures.Count == 0)
+            //A missing page would shift every later page down an index while each character keeps its original
+            //page number, so a sub font with any failed page texture is rejected (and loaded pages released)
+            if (anyPageTextureFailed)
             {
-                _frameworkMessenger.Report(string.Concat("Texture loads for font failed: ",
+                _frameworkMessenger.Report(string.Concat("Texture loads for font failed, rejecting sub font: ",
                                     resourceFolder, ",",
+                                    " loaded ", textures.Count, " of ", texturePathsWithoutBasePathsWithoutFileExtension.Count, " pages,",
                                     " Framework Internal?== ", isFrameworkInternal));
+
+                textures.ForEach(texture => _gpuSurfaceManager.DestroySurface(texture.Id));
+
+                return null;
+            }
+
+            //Warn (but do not reject) when the declared page count differs from the page files listed
+            var commonLine = fntFileLines?.FirstOrDefault(line => line != null && line.StartsWith("common "));
+            if (commonLine != null)
+            {
+                var declaredPages = new SubFontTools(_frameworkMessenger).ExtractNamedIntFromLine("pages", commonLine);
+                if (declaredPages != null && declaredPages.Value != texturePathsWithoutBasePathsWithoutFileExtension.Count)
+                {
+                    _frameworkMessenger.Report(string.Concat("Warning -> font pages= value (", declaredPages.Value,
+                                        ") differs from the number of page files (", texturePathsWithoutBasePathsWithoutFileExtension.Count, "): ",
+                                        resourceFolder));
+                }
             }
 
             return new CandidateSubFontDesc

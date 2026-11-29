@@ -33,14 +33,14 @@ namespace Yak2D.Tests
 
             appAssembly.GetManifestResourceNames().Returns(new List<string>
             {
-                "partial.test.uniqueend0.fnt",
+                "partial.test_10.fnt",
                 "no.match.here",
-                "partial.test.uniqueend1.fnt",
-                "partial.test.uniqueend2.fnt",
+                "partial.test_11.fnt",
+                "partial.test_12.fnt",
                 "no.match.here",
                 "no.match.here",
-                "partial.test.uniqueend3",
-                "partial.test.uniqueend4.fnt",
+                "partial.test_13",
+                "partial.test_14.fnt",
                 "no.match.here",
                 "no.match.here",
             });
@@ -76,19 +76,20 @@ namespace Yak2D.Tests
 
             fontsAssembly.GetManifestResourceNames().Returns(new List<string>
             {
-                "partial.test.uniqueend0.fnt",
+                "partial.test_10.fnt",
                 "no.match.here",
-                "partial.test.uniqueend1.fnt",
-                "partial.test.uniqueend2.fnt",
+                "partial.test_11.fnt",
+                "partial.test_12.fnt",
                 "no.match.here",
                 "no.match.here",
-                "partial.test.uniqueend3",
-                "partial.test.uniqueend4.fnt",
+                "partial.test_13",
+                "partial.test_14.fnt",
                 "no.match.here",
                 "no.match.here",
             });
 
             appAssembly.Name.Returns("partial");
+            fontsAssembly.Name.Returns("partial");
 
             var result = loader.FindDotFntFileNamePartialMatchesFromEmbeddedResource(true, "test");
 
@@ -109,14 +110,14 @@ namespace Yak2D.Tests
 
             filesystem.GetFilesInDirectory(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SearchOption>()).Returns(new string[]
             {
-                "partial/testi/iqueend0.fnt",
+                "partial/test_10.fnt",
                 "no/match/here",
-                "partial/test/uniqueend1.fnt",
-                "partial/test/uniqueend2.fnt",
+                "partial/test_11.fnt",
+                "partial/test_12.fnt",
                 "no/match/here",
                 "no/match/here",
-                "partial/test/uniqueend3",
-                "partial/test/uniqueend4.fnt",
+                "partial/test_13",
+                "partial/test_14.fnt",
                 "no/match/here",
                 "no/match/here",
             });
@@ -135,7 +136,7 @@ namespace Yak2D.Tests
             subFontGenerator,
             filesystem);
 
-            var result = loader.FindDotFntFileNamePartialMatchesFromFileResource("test");
+            var result = loader.FindDotFntFileNamePartialMatchesFromFileResource("partial/test");
 
             Assert.Equal(4, result.Count);
         }

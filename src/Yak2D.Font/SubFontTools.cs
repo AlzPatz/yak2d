@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Yak2D.Internal;
@@ -107,7 +108,7 @@ namespace Yak2D.Font
                     if (key == name)
                     {
                         float value;
-                        if (float.TryParse(valuetext, out value))
+                        if (float.TryParse(valuetext, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
                         {
                             return value;
                         }
@@ -148,7 +149,7 @@ namespace Yak2D.Font
                     if (key == name)
                     {
                         int value;
-                        if (int.TryParse(valuetext, out value))
+                        if (int.TryParse(valuetext, NumberStyles.Integer, CultureInfo.InvariantCulture, out value))
                         {
                             return value;
                         }

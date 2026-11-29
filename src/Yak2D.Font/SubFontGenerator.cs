@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Yak2D.Internal;
 
@@ -54,6 +55,8 @@ namespace Yak2D.Font
             //Pull font size from the first line
             var fontSize = ExtractNamedFloatFromLineWriteToDebugOnFail("size", lines[0]);
             if (fontSize == null) { return null; }
+            //BMFont writes a negative size when "match char height" is ticked; the magnitude is the size
+            fontSize = Math.Abs(fontSize.Value);
 
             //Pull data from the second line
             var lineHeight = ExtractNamedIntFromLineWriteToDebugOnFail("lineHeight", lines[1]);
@@ -85,7 +88,10 @@ namespace Yak2D.Font
                         _frameworkMessenger.Report("Error loading a sub font, a character line failed to pass. Continuing without");
                         continue;
                     }
-                    characters.Add((char)charExtracted.Item1, charExtracted.Item2);
+                    if (!characters.TryAdd((char)charExtracted.Item1, charExtracted.Item2))
+                    {
+                        _frameworkMessenger.Report("Error loading a sub font, duplicate character id. Continuing without");
+                    }
                     continue;
                 }
 

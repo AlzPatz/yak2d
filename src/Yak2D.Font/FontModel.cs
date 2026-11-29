@@ -63,7 +63,7 @@ namespace Yak2D.Font
                     {
                         if ((sbSize - size) < (_subFonts[closestLarger].Size - size))
                         {
-                            closestSmaller = n;
+                            closestLarger = n;
                         }
                     }
                 }

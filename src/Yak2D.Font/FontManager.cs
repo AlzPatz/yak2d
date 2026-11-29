@@ -80,16 +80,26 @@ namespace Yak2D.Font
             //of those font files as a sub font. The seach path may include additional folders, such as "/mono/notosans" etc
             //We always match the entire search string with the leading part of the font name
 
-            var pathWithoutAssemblyOrExtension = string.Concat(isFrameworkInternal ? _systemFontFolder : _startUpProperties.FontFolder,
-                                                                        isFrameworkInternal ? "." : "/",
-                                                                        pathToFontNameNoExtension);
+            //Embedded resource names use '.' to delimit folders. File paths are built with the OS path tools and
+            //dots are left alone, so folders or font names containing a '.' (e.g. "./Fonts", "~/.local/...") still work
+            string pathWithoutAssemblyOrExtension;
+            string fontBaseFolderWithoutAssemblyDoesNotEndInDivisor;
 
-            pathWithoutAssemblyOrExtension = assetType == AssetSourceEnum.Embedded ? pathWithoutAssemblyOrExtension.Replace("/", ".") :
-                                                                                     pathWithoutAssemblyOrExtension.Replace(".", "/");
+            if (assetType == AssetSourceEnum.Embedded)
+            {
+                pathWithoutAssemblyOrExtension = string.Concat(isFrameworkInternal ? _systemFontFolder : _startUpProperties.FontFolder,
+                                                               isFrameworkInternal ? "." : "/",
+                                                               pathToFontNameNoExtension).Replace("/", ".");
 
-            var fontBaseFolderWithoutAssemblyDoesNotEndInDivisor =
-                assetType == AssetSourceEnum.Embedded ? pathWithoutAssemblyOrExtension.Substring(0, pathWithoutAssemblyOrExtension.LastIndexOf(".")) :
-                                                        pathWithoutAssemblyOrExtension.Substring(0, pathWithoutAssemblyOrExtension.LastIndexOf("/"));
+                fontBaseFolderWithoutAssemblyDoesNotEndInDivisor = pathWithoutAssemblyOrExtension.Substring(0, pathWithoutAssemblyOrExtension.LastIndexOf("."));
+            }
+            else
+            {
+                pathWithoutAssemblyOrExtension = Path.Combine(isFrameworkInternal ? _systemFontFolder : _startUpProperties.FontFolder,
+                                                              pathToFontNameNoExtension);
+
+                fontBaseFolderWithoutAssemblyDoesNotEndInDivisor = Path.GetDirectoryName(pathWithoutAssemblyOrExtension) ?? string.Empty;
+            }
 
             var candidateSubFontDotFntResourceFileNames = new List<string> { };
 
