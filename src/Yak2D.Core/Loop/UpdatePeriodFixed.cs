@@ -47,7 +47,7 @@ namespace Yak2D.Core
             }
 
             _debugAnalytics.Updater_TimestepType = UpdatePeriod.Fixed;
-            _debugAnalytics.Updater_OverutilisedFlag = percentageProcessingUpdates > OVERUTILISED_FRAME_SUM_OVERFLOW_FOR_FLAGGING;
+            _debugAnalytics.Updater_OverutilisedFlag = _overutilisedFrameCount > OVERUTILISED_FRAME_SUM_OVERFLOW_FOR_FLAGGING;
             _debugAnalytics.Updater_UpdateProcessingPercentage = percentageProcessingUpdates;
             _debugAnalytics.Updater_AverageFrameTime = loopProps.FixedUpdateTimeStepInSeconds;
             _debugAnalytics.Updater_FrameTimeVariance = 0.0f;

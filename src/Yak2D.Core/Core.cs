@@ -161,10 +161,15 @@ namespace Yak2D.Core
 
                     if (_loopProperties.Running && _graphics.RenderingComplete && !_systemComponents.CurrentlyReinitialisingDevices)
                     {
-                        if (_loopProperties.ProcessFractionalUpdatesBeforeDraw)
+                        //Variable updates already consume all elapsed time, so a fractional update there is redundant
+                        //A fractional update with no remaining time would call Update with a zero (or negative) time step
+                        if (_loopProperties.ProcessFractionalUpdatesBeforeDraw && _loopProperties.UpdatePeriodType != UpdatePeriod.Variable)
                         {
                             timeSinceLastUpdate = timeNow - _loopProperties.TimeOfLastUpdate;
-                            _updater.ProcessSingleUpdate(timeSinceLastUpdate, _loopProperties, _framesPerSecondMonitor, Update, _timer);
+                            if (timeSinceLastUpdate > 0.0)
+                            {
+                                _updater.ProcessSingleUpdate(timeSinceLastUpdate, _loopProperties, _framesPerSecondMonitor, Update, _timer);
+                            }
                         }
 
                         _updater.AnalysePeriod(_timer, _loopProperties);

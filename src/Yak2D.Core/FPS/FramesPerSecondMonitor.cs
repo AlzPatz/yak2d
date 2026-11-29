@@ -17,6 +17,12 @@ namespace Yak2D.Core
 
             _updateFpsTracker.Reset();
             _drawFpsTracker.Reset();
+
+            var userPeriod = propertiesCache.User?.FpsCalculationUpdatePeriod ?? 0.0f;
+            if (userPeriod > 0.0f)
+            {
+                SetCalculationUpdatePeriod(userPeriod);
+            }
         }
 
         public void RegisterUpdateFrame()
