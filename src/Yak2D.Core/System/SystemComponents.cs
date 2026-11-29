@@ -52,73 +52,75 @@ namespace Yak2D.Core
 
         private bool AttemptToCreateGraphicsDevice(GraphicsApi preferredGraphicsApi, bool avoidVulkanWherePossible)
         {
-            //If Vulkan is specifically requested, it is not avoided even if the flag is set
-            if (preferredGraphicsApi != GraphicsApi.SystemDefault)
+            _frameworkMessenger.Report("Graphics API Requested: " + preferredGraphicsApi);
+
+            GraphicsBackend backend;
+            try
             {
-                var preferred = GraphicsApiConverter.ConvertApiToVeldridGraphicsBackend(preferredGraphicsApi);
-
-                _frameworkMessenger.Report("Graphics API Requested: " + preferred.ToString());
-
-                if (GraphicsApiConverter.AllCurrentlySupportedFrameworkBackends.Contains(preferred) && GraphicsDevice.IsBackendSupported(preferred))
-                {
-                    CreateGraphicsDevice(preferred);
-                    return true;
-                }
+                backend = ChooseBackend(preferredGraphicsApi,
+                                        avoidVulkanWherePossible,
+                                        NeoVeldridStartup.GetPlatformDefaultBackend(),
+                                        GraphicsDevice.IsBackendSupported);
             }
-            else
+            catch (Yak2DException)
             {
-                _frameworkMessenger.Report("Graphics API Requested: SystemDefault");
+                return false;
             }
 
-            var defaultPlatformApi = NeoVeldridStartup.GetPlatformDefaultBackend();
+            CreateGraphicsDevice(backend);
+            return true;
+        }
 
-            if (avoidVulkanWherePossible && defaultPlatformApi == GraphicsBackend.Vulkan)
+        internal static bool IsApiSupported(GraphicsApi api, System.Func<GraphicsBackend, bool> isBackendSupported)
+        {
+            //These have no framework backend (Metal is currently disabled)
+            if (api == GraphicsApi.SystemDefault || api == GraphicsApi.Metal)
             {
-                _frameworkMessenger.Report("System Default is Vulkan, but user has requested avoid Vulkan where possible...trying...");
-            }
-            else
-            {
-                if (GraphicsApiConverter.AllCurrentlySupportedFrameworkBackends.Contains(defaultPlatformApi) && GraphicsDevice.IsBackendSupported(defaultPlatformApi))
-                {
-                    CreateGraphicsDevice(defaultPlatformApi);
-                    return true;
-                }
+                return false;
             }
 
-            var foundASuitableApi = false;
+            var b = GraphicsApiConverter.ConvertApiToVeldridGraphicsBackend(api);
+            return GraphicsApiConverter.AllCurrentlySupportedFrameworkBackends.Contains(b) && isBackendSupported(b);
+        }
 
-            var vulkanIsSuitableApi = false;
+        internal static GraphicsBackend ChooseBackend(GraphicsApi preferred, bool avoidVulkanWherePossible, GraphicsBackend platformDefault, System.Func<GraphicsBackend, bool> isBackendSupported)
+        {
+            var backends = GraphicsApiConverter.AllCurrentlySupportedFrameworkBackends;
 
-            GraphicsApiConverter.AllCurrentlySupportedFrameworkBackends.ForEach(api =>
+            //An explicitly requested supported API wins. If Vulkan is specifically requested, it is not avoided even if the flag is set
+            if (IsApiSupported(preferred, isBackendSupported))
             {
-                var skip = false;
-                if (api == GraphicsBackend.Vulkan)
+                return GraphicsApiConverter.ConvertApiToVeldridGraphicsBackend(preferred);
+            }
+
+            //SystemDefault, an API with no backend (Metal), or an unsupported explicit API: use the system default logic
+            if (!(avoidVulkanWherePossible && platformDefault == GraphicsBackend.Vulkan) &&
+                backends.Contains(platformDefault) &&
+                isBackendSupported(platformDefault))
+            {
+                return platformDefault;
+            }
+
+            foreach (var backend in backends)
+            {
+                if (avoidVulkanWherePossible && backend == GraphicsBackend.Vulkan)
                 {
-                    vulkanIsSuitableApi = true;
-                    if (avoidVulkanWherePossible)
-                    {
-                        skip = true;
-                    }
+                    continue;
                 }
 
-                if (!skip && !foundASuitableApi && GraphicsDevice.IsBackendSupported(api))
+                if (isBackendSupported(backend))
                 {
-                    CreateGraphicsDevice(api);
-                    foundASuitableApi = true;
-                }
-            });
-
-            if (!foundASuitableApi && avoidVulkanWherePossible && vulkanIsSuitableApi)
-            {
-                if (GraphicsDevice.IsBackendSupported(GraphicsBackend.Vulkan))
-                {
-                    _frameworkMessenger.Report("...unable to skip Vulkan as requested");
-                    CreateGraphicsDevice(GraphicsBackend.Vulkan);
-                    foundASuitableApi = true;
+                    return backend;
                 }
             }
 
-            return foundASuitableApi;
+            //Vulkan as the last resort when avoiding it
+            if (avoidVulkanWherePossible && backends.Contains(GraphicsBackend.Vulkan) && isBackendSupported(GraphicsBackend.Vulkan))
+            {
+                return GraphicsBackend.Vulkan;
+            }
+
+            throw new Yak2DException("Unable to choose a graphics backend: none of the framework backends are supported on this platform");
         }
 
         private void CreateGraphicsDevice(GraphicsBackend backend)
@@ -178,32 +180,29 @@ namespace Yak2D.Core
 
         public bool IsGraphicsApiSupported(GraphicsApi api)
         {
-            var veldridApi = GraphicsApiConverter.ConvertApiToVeldridGraphicsBackend(api);
-            return GraphicsApiConverter.AllCurrentlySupportedFrameworkBackends.Contains(veldridApi) &&
-                    GraphicsDevice.IsBackendSupported(veldridApi);
+            return IsApiSupported(api, GraphicsDevice.IsBackendSupported);
         }
 
         public void SetGraphicsApi(GraphicsApi api, Action systemPreAppReinitialisation)
         {
-            if (api == GraphicsApi.SystemDefault)
+            if (api != GraphicsApi.SystemDefault && !IsGraphicsApiSupported(api))
             {
-                api = GraphicsApiConverter.ConvertVeldridGraphicsBackendToApi(NeoVeldridStartup.GetPlatformDefaultBackend());
+                _frameworkMessenger.Report("Requested Graphics API is not supported: " + api);
+                return;
             }
 
-            if (api == GraphicsApi)
+            var backend = ChooseBackend(api,
+                                        _userStartupProperties.AvoidVulkanWherePossible,
+                                        NeoVeldridStartup.GetPlatformDefaultBackend(),
+                                        GraphicsDevice.IsBackendSupported);
+
+            if (GraphicsApiConverter.ConvertVeldridGraphicsBackendToApi(backend) == GraphicsApi)
             {
                 _frameworkMessenger.Report("Requested Graphics API is already in use. Not changing");
                 return;
             }
 
-            if (IsGraphicsApiSupported(api))
-            {
-                RecreateDeviceAndReinitialiseAllResources(systemPreAppReinitialisation, GraphicsApiConverter.ConvertApiToVeldridGraphicsBackend(api));
-            }
-            else
-            {
-                _frameworkMessenger.Report("Requested Graphics API is not supported: " + api);
-            }
+            RecreateDeviceAndReinitialiseAllResources(systemPreAppReinitialisation, backend);
         }
 
         public void RecreateDeviceAndReinitialiseAllResources(Action systemPreAppReinitialisation)

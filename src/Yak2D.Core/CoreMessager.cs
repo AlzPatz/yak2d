@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Yak2D.Internal;
 
@@ -8,6 +9,7 @@ namespace Yak2D.Core
         private readonly IFrameworkMessenger _frameworkMessenger;
         private readonly ISystemComponents _systemComponents;
         private readonly IResourceReinitialiser _systemResourcesReinitialiser;
+        private readonly IGraphics _graphics;
 
         private const int MESSAGE_QUEUE_INITIAL_SIZE = 64;
 
@@ -15,11 +17,13 @@ namespace Yak2D.Core
 
         public CoreMessenger(IFrameworkMessenger frameworkMessenger,
                                 ISystemComponents systemComponents,
-                                  IResourceReinitialiser systemResourcesReinitialiser)
+                                  IResourceReinitialiser resourceReinitialiser,
+                                    IGraphics graphics)
         {
             _frameworkMessenger = frameworkMessenger;
             _systemComponents = systemComponents;
-            _systemResourcesReinitialiser = systemResourcesReinitialiser;
+            _systemResourcesReinitialiser = resourceReinitialiser;
+            _graphics = graphics;
 
             _messageQueue = new Queue<CoreMessage>(MESSAGE_QUEUE_INITIAL_SIZE);
         }
@@ -41,6 +45,11 @@ namespace Yak2D.Core
                         loopProperties.Running = false;
                         break;
                     case CoreMessage.DeviceOrRenderTargetsReset:
+                        //Do not tear the device down under an in-flight present. On timeout, carry on as before
+                        if (!_graphics.WaitForRenderingToComplete(TimeSpan.FromSeconds(1)))
+                        {
+                            _frameworkMessenger.Report("Render task did not complete within 1s; continuing device recreation");
+                        }
                         _systemComponents.RecreateDeviceAndReinitialiseAllResources(_systemResourcesReinitialiser.ReInitialise);
                         break;
                 }

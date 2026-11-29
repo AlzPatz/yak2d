@@ -43,7 +43,7 @@ namespace Yak2D.Utility
                 case GraphicsApi.Vulkan:
                     return GraphicsBackend.Vulkan;
                 default:
-                    return GraphicsBackend.OpenGL; //This function is not (!) run if SystemDefault enum option chosen. But defaults to opengl anyway if happens too...
+                    throw new Yak2DException("Graphics API has no framework backend: " + api);
             }
         }
 

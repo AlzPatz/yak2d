@@ -1,3 +1,4 @@
+using System;
 using NSubstitute;
 using Xunit;
 using Yak2D.Core;
@@ -13,8 +14,10 @@ namespace Yak2D.Tests
             var debug = Substitute.For<IFrameworkMessenger>();
             var init = Substitute.For<IResourceReinitialiser>();
             var components = Substitute.For<ISystemComponents>();
+            var graphics = Substitute.For<IGraphics>();
+            graphics.WaitForRenderingToComplete(Arg.Any<TimeSpan>()).Returns(true);
 
-            ICoreMessenger messenger = new CoreMessenger(debug, components, init);
+            ICoreMessenger messenger = new CoreMessenger(debug, components, init, graphics);
 
             Assert.False(messenger.AreThereMessagesInQueue());
 
@@ -29,8 +32,10 @@ namespace Yak2D.Tests
             var debug = Substitute.For<IFrameworkMessenger>();
             var init = Substitute.For<IResourceReinitialiser>();
             var components = Substitute.For<ISystemComponents>();
+            var graphics = Substitute.For<IGraphics>();
+            graphics.WaitForRenderingToComplete(Arg.Any<TimeSpan>()).Returns(true);
 
-            ICoreMessenger messenger = new CoreMessenger(debug, components, init);
+            ICoreMessenger messenger = new CoreMessenger(debug, components, init, graphics);
 
             Assert.False(messenger.AreThereMessagesInQueue());
 
