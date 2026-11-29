@@ -48,6 +48,8 @@ namespace Yak2D.Graphics
 
         public void ReInitialiseGpuResources()
         {
+            //New weights buffer is empty, so forget the cached sampler type to force a re-upload on next Render
+            _sampleType = null;
             Initialise();
         }
 

@@ -18,6 +18,8 @@ namespace Yak2D.Graphics
         private readonly ISystemComponents _systemComponents;
 
         private DeviceBuffer _factorsBuffer;
+        private ResourceLayout _factorsResourceLayout;
+        private bool _factorsBufferDirty;
         private ColourEffectConfiguration _current;
         private ColourEffectConfiguration _target;
         private ColourEffectConfiguration _previous;
@@ -57,14 +59,14 @@ namespace Yak2D.Graphics
             //Duplicated across here and renderer...
             var resourceLayoutElementDescription = new ResourceLayoutElementDescription("Factors", ResourceKind.UniformBuffer, ShaderStages.Fragment);
 
-            var resourceLayout = _systemComponents.Factory.CreateResourceLayout(
+            _factorsResourceLayout = _systemComponents.Factory.CreateResourceLayout(
                 new ResourceLayoutDescription(
                     resourceLayoutElementDescription
                 )
             );
 
             FactorsResourceSet = _systemComponents.Factory.CreateResourceSet(
-                new ResourceSetDescription(resourceLayout, _factorsBuffer)
+                new ResourceSetDescription(_factorsResourceLayout, _factorsBuffer)
             );
         }
 
@@ -87,6 +89,7 @@ namespace Yak2D.Graphics
             };
 
             _systemComponents.Device.UpdateBuffer(_factorsBuffer, 0, ref factors);
+            _factorsBufferDirty = false;
         }
 
         public void SetEffectTransition(ref ColourEffectConfiguration config, ref float transitionSeconds)
@@ -97,7 +100,9 @@ namespace Yak2D.Graphics
             {
                 _current = config;
                 _isTransitioning = false;
-                UpdateBufferAndClearColour();
+                //ClearColour is CPU-side so stays immediate; the GPU upload waits for Update (safe point)
+                ClearColour = ColourConverter.ConvertToRgbaFloat(_current.BackgroundClearColour);
+                _factorsBufferDirty = true;
                 return;
             }
 
@@ -112,6 +117,10 @@ namespace Yak2D.Graphics
         {
             if (!_isTransitioning)
             {
+                if (_factorsBufferDirty)
+                {
+                    UpdateBufferAndClearColour();
+                }
                 return;
             }
 
@@ -141,6 +150,7 @@ namespace Yak2D.Graphics
         {
             _factorsBuffer?.Dispose();
             FactorsResourceSet?.Dispose();
+            _factorsResourceLayout?.Dispose();
         }
     }
 }

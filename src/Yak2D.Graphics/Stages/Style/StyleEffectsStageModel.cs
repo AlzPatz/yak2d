@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using NeoVeldrid;
 using Yak2D.Internal;
@@ -63,6 +64,15 @@ namespace Yak2D.Graphics
 
         private OldMovieEffectStateProperties _oldMovieProperties;
 
+        //Set by zero-second transitions; the upload waits for Update (safe point after the previous frame completes)
+        private bool _pixellateBufferDirty;
+        private bool _edgeDetectionBufferDirty;
+        private bool _staticBufferDirty;
+        private bool _oldMovieBufferDirty;
+        private bool _crtEffectBufferDirty;
+
+        private readonly List<ResourceLayout> _resourceLayouts = new List<ResourceLayout>();
+
         private Random _random;
         private float _staticTime;
 
@@ -78,6 +88,10 @@ namespace Yak2D.Graphics
 
             CreateDefaultConfigurationAndFillBuffers();
             SetMovieStatePropertiesToDefaultValues();
+
+            //Zero-second setters above only mark buffers dirty; no frame uses a stage before it exists,
+            //so the initial fill is uploaded immediately
+            UploadDirtyBuffers();
 
             SetAllTransitionsToFalse(); //Not needed as above sets all time for transitions to 0 and that causes falses on all transitions
         }
@@ -213,6 +227,7 @@ namespace Yak2D.Graphics
             };
 
             _systemComponents.Device.UpdateBuffer(PixellateBuffer, 0, ref factors);
+            _pixellateBufferDirty = false;
         }
 
         private void UpdateEdgeDetectionBuffer()
@@ -226,6 +241,7 @@ namespace Yak2D.Graphics
             };
 
             _systemComponents.Device.UpdateBuffer(_edgeDetectionBuffer, 0, ref factors);
+            _edgeDetectionBufferDirty = false;
         }
 
         private void UpdateStaticBuffer()
@@ -240,6 +256,7 @@ namespace Yak2D.Graphics
             };
 
             _systemComponents.Device.UpdateBuffer(_staticBuffer, 0, ref factors);
+            _staticBufferDirty = false;
         }
 
         private void UpdateOldMovieBuffer()
@@ -261,6 +278,7 @@ namespace Yak2D.Graphics
             };
 
             _systemComponents.Device.UpdateBuffer(_oldMovieBuffer, 0, ref factors);
+            _oldMovieBufferDirty = false;
         }
 
         private void UpdateCrtEffectBuffer()
@@ -278,6 +296,35 @@ namespace Yak2D.Graphics
             };
 
             _systemComponents.Device.UpdateBuffer(_crtEffectBuffer, 0, ref factors);
+            _crtEffectBufferDirty = false;
+        }
+
+        private void UploadDirtyBuffers()
+        {
+            if (_pixellateBufferDirty)
+            {
+                UpdatePixellateBuffer();
+            }
+
+            if (_edgeDetectionBufferDirty)
+            {
+                UpdateEdgeDetectionBuffer();
+            }
+
+            if (_staticBufferDirty)
+            {
+                UpdateStaticBuffer();
+            }
+
+            if (_oldMovieBufferDirty)
+            {
+                UpdateOldMovieBuffer();
+            }
+
+            if (_crtEffectBufferDirty)
+            {
+                UpdateCrtEffectBuffer();
+            }
         }
 
         private DeviceBuffer CreateUniformBuffer(uint sizeInBytes)
@@ -294,6 +341,8 @@ namespace Yak2D.Graphics
                     resourceLayoutElementDescription
                 )
             );
+
+            _resourceLayouts.Add(resourceLayout);
 
             return _systemComponents.Factory.CreateResourceSet(
                 new ResourceSetDescription(resourceLayout, buffer)
@@ -351,7 +400,7 @@ namespace Yak2D.Graphics
                 {
                     _oldMovieProperties.IsRolling = true;
                     _oldMovieProperties.RollSpeed = _oldMovieCurrent.RollSpeedMin + ((float)_random.NextDouble() * (_oldMovieCurrent.RollSpeedMax - _oldMovieCurrent.RollSpeedMin));
-                    _oldMovieProperties.RollAcceleration = _oldMovieCurrent.RollAccelerationMin = ((float)_random.NextDouble() * (_oldMovieCurrent.RollAccelerationMax - _oldMovieCurrent.RollAccelerationMin));
+                    _oldMovieProperties.RollAcceleration = _oldMovieCurrent.RollAccelerationMin + ((float)_random.NextDouble() * (_oldMovieCurrent.RollAccelerationMax - _oldMovieCurrent.RollAccelerationMin));
                     _oldMovieProperties.RollPosition = 0.0f;
                 }
             }
@@ -428,7 +477,7 @@ namespace Yak2D.Graphics
             {
                 _pixellateCurrent = config;
                 _pixellateTransitioning = false;
-                UpdatePixellateBuffer();
+                _pixellateBufferDirty = true;
                 return;
             }
 
@@ -447,7 +496,7 @@ namespace Yak2D.Graphics
             {
                 _edgeDetectionCurrent = config;
                 _edgeDetectionTransitioning = false;
-                UpdateEdgeDetectionBuffer();
+                _edgeDetectionBufferDirty = true;
                 return;
             }
 
@@ -466,7 +515,7 @@ namespace Yak2D.Graphics
             {
                 _staticCurrent = config;
                 _staticTransitioning = false;
-                UpdateStaticBuffer();
+                _staticBufferDirty = true;
                 return;
             }
 
@@ -485,7 +534,7 @@ namespace Yak2D.Graphics
             {
                 _oldMovieCurrent = config;
                 _oldMovieTransitioning = false;
-                UpdateOldMovieBuffer();
+                _oldMovieBufferDirty = true;
                 return;
             }
 
@@ -504,7 +553,7 @@ namespace Yak2D.Graphics
             {
                 _crtEffectCurrent = config;
                 _crtEffectTransitioning = false;
-                UpdateCrtEffectBuffer();
+                _crtEffectBufferDirty = true;
                 return;
             }
 
@@ -560,6 +609,9 @@ namespace Yak2D.Graphics
                 ProcessCrtEffectTransition(seconds);
                 UpdateCrtEffectBuffer();
             }
+
+            //Buffers changed by zero-second transitions and not already uploaded above
+            UploadDirtyBuffers();
         }
 
         private void ProcessPixellateTransition(float seconds)
@@ -650,6 +702,7 @@ namespace Yak2D.Graphics
             _oldMovieCurrent.RollSpeedMax = Utility.Interpolator.Interpolate(_oldMoviePrevious.RollSpeedMax, _oldMovieTarget.RollSpeedMax, ref fraction);
             _oldMovieCurrent.RollSpeedMin = Utility.Interpolator.Interpolate(_oldMoviePrevious.RollSpeedMin, _oldMovieTarget.RollSpeedMin, ref fraction);
             _oldMovieCurrent.Scratch = Utility.Interpolator.Interpolate(_oldMoviePrevious.Scratch, _oldMovieTarget.Scratch, ref fraction);
+            _oldMovieCurrent.Dim = Utility.Interpolator.Interpolate(_oldMoviePrevious.Dim, _oldMovieTarget.Dim, ref fraction);
         }
 
         private void ProcessCrtEffectTransition(float seconds)
@@ -677,6 +730,12 @@ namespace Yak2D.Graphics
             StaticResourceSet?.Dispose();
             OldMovieResourceSet?.Dispose();
             CrtEffectResourceSet?.Dispose();
+
+            foreach (var layout in _resourceLayouts)
+            {
+                layout?.Dispose();
+            }
+            _resourceLayouts.Clear();
 
             PixellateBuffer?.Dispose();
             _edgeDetectionBuffer?.Dispose();

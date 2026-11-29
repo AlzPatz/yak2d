@@ -134,7 +134,7 @@ namespace Yak2D.Graphics
                 Pad1 = Vector2.Zero
             };
 
-            _systemComponents.Device.UpdateBuffer(stage.PixellateBuffer, 0, ref factors);
+            cl.UpdateBuffer(stage.PixellateBuffer, 0, ref factors);
 
             cl.SetFramebuffer(target.Framebuffer);
             _viewportManager.ConfigureViewportForActiveFramebuffer(cl);
