@@ -77,8 +77,9 @@ namespace Yak2D.Surface
             }
             surface.ResourceSet_TexWrap?.Dispose();
             surface.ResourceSet_TexMirror?.Dispose();
-            surface.Texture?.Dispose();
             surface.TextureView?.Dispose();
+            surface.Texture?.Dispose();
+            surface.DepthTexture?.Dispose();
         }
 
         public List<ulong> ReturnAllOfType(GpuSurfaceType type)

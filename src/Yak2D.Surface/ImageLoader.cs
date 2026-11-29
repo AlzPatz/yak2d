@@ -9,7 +9,8 @@ using Yak2D.Internal;
 namespace Yak2D.Surface
 {
     //Decodes image files with StbImageSharp (public domain / MIT) and uploads them as 8 bit RGBA textures,
-    //building any mip map levels on the CPU with a simple 2x2 box filter
+    //building any mip map levels on the CPU with a simple 2x2 box filter (widened to a 3-wide/3-high block at
+    //the last column/row of an odd-sized level, so no source pixels are dropped)
     public class ImageLoader : IImageLoader
     {
         private readonly ISystemComponents _systemComponents;
@@ -126,7 +127,10 @@ namespace Yak2D.Surface
             return levels;
         }
 
-        //Each new pixel is the average of the (up to) 2x2 block of pixels it covers
+        //Each new pixel is the rounded average of the distinct source pixels it covers: a 2x2 block, except that
+        //for an odd source width/height the last column/row of the output covers 3 source columns/rows (so up
+        //to a 3x3 block in the corner) so the source's last column/row still reaches the next level.
+        //Blocks are clamped to the source bounds. Output size stays max(1, w/2) x max(1, h/2)
         private static RgbaByte[] HalveSize(RgbaByte[] source, uint width, uint height, out uint newWidth, out uint newHeight)
         {
             newWidth = Math.Max(1u, width / 2);
@@ -134,26 +138,39 @@ namespace Yak2D.Surface
 
             var result = new RgbaByte[newWidth * newHeight];
 
+            var oddWidth = width % 2 == 1;
+            var oddHeight = height % 2 == 1;
+
             for (var y = 0u; y < newHeight; y++)
             {
-                var y0 = Math.Min(y * 2, height - 1);
-                var y1 = Math.Min(y * 2 + 1, height - 1);
+                var yStart = Math.Min(y * 2, height - 1);
+                var yEnd = Math.Min(y == newHeight - 1 && oddHeight ? y * 2 + 2 : y * 2 + 1, height - 1);
 
                 for (var x = 0u; x < newWidth; x++)
                 {
-                    var x0 = Math.Min(x * 2, width - 1);
-                    var x1 = Math.Min(x * 2 + 1, width - 1);
+                    var xStart = Math.Min(x * 2, width - 1);
+                    var xEnd = Math.Min(x == newWidth - 1 && oddWidth ? x * 2 + 2 : x * 2 + 1, width - 1);
 
-                    var a = source[y0 * width + x0];
-                    var b = source[y0 * width + x1];
-                    var c = source[y1 * width + x0];
-                    var d = source[y1 * width + x1];
+                    uint r = 0, g = 0, b = 0, a = 0, n = 0;
+                    for (var sy = yStart; sy <= yEnd; sy++)
+                    {
+                        for (var sx = xStart; sx <= xEnd; sx++)
+                        {
+                            var p = source[sy * width + sx];
+                            r += p.R;
+                            g += p.G;
+                            b += p.B;
+                            a += p.A;
+                            n++;
+                        }
+                    }
 
+                    var half = n / 2;
                     result[y * newWidth + x] = new RgbaByte(
-                        (byte)((a.R + b.R + c.R + d.R + 2) / 4),
-                        (byte)((a.G + b.G + c.G + d.G + 2) / 4),
-                        (byte)((a.B + b.B + c.B + d.B + 2) / 4),
-                        (byte)((a.A + b.A + c.A + d.A + 2) / 4));
+                        (byte)((r + half) / n),
+                        (byte)((g + half) / n),
+                        (byte)((b + half) / n),
+                        (byte)((a + half) / n));
                 }
             }
 

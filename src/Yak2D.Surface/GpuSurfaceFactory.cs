@@ -161,6 +161,8 @@ namespace Yak2D.Surface
                 numberMipLevels = 1;
             }
 
+            //Render target colour and depth textures are both single-sample until MSAA render targets are supported:
+            //a framebuffer can't mix sample counts, and every stage binds the colour texture as a sampled texture
             var texture = _components.Factory.CreateTexture(TextureDescription.Texture2D(
                         width,
                         height,
@@ -168,14 +170,14 @@ namespace Yak2D.Surface
                         1,
                         pixelFormat,
                         isGpuToCpuStagingTexture ? TextureUsage.Staging : TextureUsage.RenderTarget | TextureUsage.Sampled,
-                        TextureSampleCountConverter.ConvertYakToVeldrid(_components.SwapChainFramebufferSampleCount)
+                        NeoVeldrid.TextureSampleCount.Count1
                         ));
 
             var view = isGpuToCpuStagingTexture ? null : _components.Factory.CreateTextureView(texture);
 
             var depthStencil = hasDepthBuffer ?
                             _components.Factory.CreateTexture(TextureDescription.Texture2D(
-                                width, height, 1, 1, PixelFormat.R16_UNorm, TextureUsage.DepthStencil
+                                width, height, 1, 1, PixelFormat.R16_UNorm, TextureUsage.DepthStencil, NeoVeldrid.TextureSampleCount.Count1
                             )) : null;
 
             var buffer = isGpuToCpuStagingTexture ? null : _components.Factory.CreateFramebuffer(new FramebufferDescription(hasDepthBuffer ? depthStencil : null, texture));
@@ -200,6 +202,7 @@ namespace Yak2D.Surface
                 Texture = texture,
                 TextureView = view,
                 Framebuffer = buffer,
+                DepthTexture = depthStencil,
                 ResourceSet_TexWrap = resourceSet_wrap,
                 ResourceSet_TexMirror = resourceSet_mirror
             };

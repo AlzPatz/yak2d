@@ -74,6 +74,9 @@ namespace Yak2D.Surface
             _components = components;
             _fileSystem = fileSystem;
 
+            AutoClearMainWindowDepth = _startUpProperties.AutoClearMainWindowDepthEachFrame;
+            AutoClearMainWindowColour = _startUpProperties.AutoClearMainWindowColourEachFrame;
+
             Initalise();
         }
 
@@ -85,9 +88,6 @@ namespace Yak2D.Surface
 
             _surfacesToAutoClearDepth = new List<ulong>();
             _surfacesToAutoClearColour = new List<ulong>();
-
-            AutoClearMainWindowDepth = _startUpProperties.AutoClearMainWindowDepthEachFrame;
-            AutoClearMainWindowColour = _startUpProperties.AutoClearMainWindowColourEachFrame;
 
             _surfacesForDestruction = new List<ulong>();
         }
