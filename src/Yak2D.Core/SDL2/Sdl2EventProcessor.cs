@@ -34,6 +34,7 @@ namespace Yak2D.Core
             switch ((EventType)ev.Type)
             {
                 case EventType.Controllerdeviceadded:
+                case EventType.Controllerdeviceremoved:
                 case EventType.Controllerdeviceremapped:
                 case EventType.Controllerbuttonup:
                 case EventType.Controllerbuttondown:

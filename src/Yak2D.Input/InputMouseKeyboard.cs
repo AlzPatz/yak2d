@@ -21,7 +21,7 @@ namespace Yak2D.Internal
         public Vector2 MouseVelocity { get; private set; }
 
         private Vector2 _mousePositionLastFrame;
-        private readonly bool _isFirstFrame;
+        private bool _isFirstFrame;
         private Dictionary<KeyCode, float> _keysDown;
         private HashSet<KeyCode> _keysDownThisFrame;
         private Dictionary<KeyCode, float> _keysUpThisFrame;
@@ -220,7 +220,11 @@ namespace Yak2D.Internal
             else
             {
                 MousePositionDeltaSinceLastFrame = MousePosition - _mousePositionLastFrame;
-                MouseVelocity = MousePositionDeltaSinceLastFrame / timeSinceLastUpdateSeconds;
+                //A zero-length update would give Infinity or NaN, so keep the previous velocity
+                if (timeSinceLastUpdateSeconds > 0.0f)
+                {
+                    MouseVelocity = MousePositionDeltaSinceLastFrame / timeSinceLastUpdateSeconds;
+                }
             }
 
             _mouseButtonsDownThisFrame.Clear();
@@ -246,6 +250,8 @@ namespace Yak2D.Internal
             {
                 _mouseButtonsDown[button] += timeSinceLastUpdateSeconds;
             }
+
+            _isFirstFrame = false;
         }
 
         private MouseButton ToMouseButton(NeoVeldrid.MouseButton button)

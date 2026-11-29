@@ -51,7 +51,7 @@ namespace Yak2D.Input
         public bool IsGamepadButtonCurrentlyPressed(int id, GamepadButton button) => _inputGameController.IsGamepadButtonCurrentlyPressed(id, button);
         public bool WasGamepadButtonPressedThisFrame(int id, GamepadButton button) => _inputGameController.IsGamepadButtonPressedThisFrame(id, button);
         public bool WasGamepadButtonReleasedThisFrame(int id, GamepadButton button) => _inputGameController.WasGamepadButtonReleasedThisFrame(id, button);
-        public float HowLongHasGamepadButtonBeenHeldDown(int id, GamepadButton button, bool countIfUpThisFrame = false) => _inputGameController.HowLongHasGamepadButtonBeenHeldDown(id, button);
+        public float HowLongHasGamepadButtonBeenHeldDown(int id, GamepadButton button, bool countIfUpThisFrame = false) => _inputGameController.HowLongHasGamepadButtonBeenHeldDown(id, button, countIfUpThisFrame);
         public List<GamepadButton> GamepadButtonsPressedThisFrame(int id) => _inputGameController.GamepadButtonsPressedThisFrame(id);
         public List<GamepadButton> GamepadButtonsHeldDown(int id) => _inputGameController.GamepadButtonsHeldDown(id);
         public List<GamepadButton> GamepadButtonsReleasedThisFrame(int id) => _inputGameController.GamepadButtonsReleasedThisFrame(id);
