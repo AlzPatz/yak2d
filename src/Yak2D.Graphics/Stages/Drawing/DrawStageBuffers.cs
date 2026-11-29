@@ -29,8 +29,13 @@ namespace Yak2D.Graphics
 
             var sizeVertex = props.DrawStageInitialSizeVertexBuffer < 3 ? 3 : props.DrawStageInitialSizeVertexBuffer;
 
-            var remainder = props.DrawStageInitialSizeVertexBuffer % 3;
-            var sizeIndex = remainder == 0 ? props.DrawStageInitialSizeIndexBuffer : props.DrawStageInitialSizeIndexBuffer + (3 - remainder); //I don't think this does what i expect (there are not 3 indices used per vertex?)
+            //Index buffer size is rounded up to a multiple of 3 (whole triangles), with a minimum of 3
+            var sizeIndex = props.DrawStageInitialSizeIndexBuffer < 3 ? 3 : props.DrawStageInitialSizeIndexBuffer;
+            var remainder = sizeIndex % 3;
+            if (remainder != 0)
+            {
+                sizeIndex += 3 - remainder;
+            }
 
             CreateDeviceBuffersAndDataStagingArrays(sizeVertex, sizeIndex);
 
@@ -132,8 +137,11 @@ namespace Yak2D.Graphics
 
             if (upsized)
             {
+                //The old buffer is disposed only after its replacement is created and filled
+                var oldVertexBuffer = VertexBuffer;
                 VertexBuffer = CreateVertexBuffer(VertexBufferSize);
                 _device.UpdateBuffer(VertexBuffer, 0, _verts);
+                oldVertexBuffer?.Dispose();
             }
         }
 
@@ -157,8 +165,11 @@ namespace Yak2D.Graphics
 
             if (upsized)
             {
+                //The old buffer is disposed only after its replacement is created and filled
+                var oldIndexBuffer = IndexBuffer;
                 IndexBuffer = CreateIndexBuffer(IndexBufferSize);
                 _device.UpdateBuffer(IndexBuffer, 0, _indices);
+                oldIndexBuffer?.Dispose();
             }
         }
 
@@ -285,7 +296,7 @@ namespace Yak2D.Graphics
         {
             if (boundsCheck)
             {
-                EnsureVertexBufferIsLargeEnough(index, true);
+                EnsureVertexBufferIsLargeEnough(index + 1, true);
             }
 
             _verts[index].IsWorld = isWorld ? 0 : 1;
@@ -307,7 +318,7 @@ namespace Yak2D.Graphics
         {
             if (boundsCheck)
             {
-                EnsureIndexBufferIsLargeEnough((int)index, true);
+                EnsureIndexBufferIsLargeEnough((int)index + 1, true);
             }
             _indices[index] = value;
         }
