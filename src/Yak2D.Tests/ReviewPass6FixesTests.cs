@@ -91,6 +91,52 @@ namespace Yak2D.Tests
             Assert.Equal(5, hits);
         }
 
+        // R4-14 (17b): release closes the old window, so the handlers must be off it before release and on the new window after create
+        [Fact]
+        public void RecreateWithWindowHandlersMoved_OldWindowHasNoHandlersWhenReleasedAndNewWindowGetsAllFive()
+        {
+            var window1 = new FakeWindow();
+            var window2 = new FakeWindow();
+            IWindow current = window1;
+            var hits = 0;
+            var steps = new List<string>();
+            window1.Closed = () => hits++;
+            window1.Resized = () => hits++;
+            window1.FocusLost = () => hits++;
+            window1.FocusGained = () => hits++;
+            window1.Closing = () => hits++;
+            var hitsAfterRelease = -1;
+
+            SystemComponents.RecreateWithWindowHandlersMoved(() => current,
+                () =>
+                {
+                    steps.Add("release");
+                    Assert.Null(window1.Closed);
+                    Assert.Null(window1.Resized);
+                    Assert.Null(window1.FocusLost);
+                    Assert.Null(window1.FocusGained);
+                    Assert.Null(window1.Closing);
+                    // What ReleaseResources' Window.Close() raises
+                    current.Closed?.Invoke();
+                    hitsAfterRelease = hits;
+                },
+                () =>
+                {
+                    steps.Add("create");
+                    current = window2;
+                });
+
+            Assert.Equal(new[] { "release", "create" }, steps);
+            Assert.Equal(0, hitsAfterRelease);
+            Assert.Null(window1.Closed);
+            Assert.Null(window1.Resized);
+            Assert.Null(window1.FocusLost);
+            Assert.Null(window1.FocusGained);
+            Assert.Null(window1.Closing);
+            window2.Closed(); window2.Resized(); window2.FocusLost(); window2.FocusGained(); window2.Closing();
+            Assert.Equal(5, hits);
+        }
+
         // P6-02
         [Fact]
         public void SurfaceCopyStageRenderer_CopiesAMipMappedSourceTexture()

@@ -127,8 +127,6 @@ namespace Yak2D.Core
         {
             var windowInfo = new WindowCreateInfo();
 
-            IWindow oldWindow = null;
-
             if (Window != null)
             {
                 windowInfo.WindowTitle = Window.RawWindow.Title;
@@ -137,8 +135,6 @@ namespace Yak2D.Core
                 windowInfo.WindowWidth = Window.RawWindow.Width;
                 windowInfo.WindowHeight = Window.RawWindow.Height;
                 windowInfo.WindowInitialState = Window.RawWindow.WindowState;
-
-                oldWindow = Window;
             }
             else
             {
@@ -151,13 +147,6 @@ namespace Yak2D.Core
             }
 
             Window = new SdlWindow(NeoVeldridStartup.CreateWindow(ref windowInfo));
-
-            if (oldWindow != null)
-            {
-                //Handlers (Core, Display) were attached once at startup: give them to the new window and clear the old one before closing it, so closing raises nothing
-                MoveWindowHandlers(oldWindow, Window);
-                oldWindow.Close();
-            }
 
             Window.Resizable = _userStartupProperties.WindowIsResizable;
 
@@ -238,16 +227,48 @@ namespace Yak2D.Core
         {
             CurrentlyReinitialisingDevices = true;
 
-            ReleaseResources();
+            RecreateWithWindowHandlersMoved(() => Window,
+                                            () =>
+                                            {
+                                                ReleaseResources();
+                                                _vsync = Device.RawVeldridDevice.SyncToVerticalBlank;
+                                            },
+                                            () => CreateGraphicsDevice(graphicsBackend));
 
-            _vsync = Device.RawVeldridDevice.SyncToVerticalBlank;
-
-            CreateGraphicsDevice(graphicsBackend);
             systemPreAppReinitialisation();
 
             CurrentlyReinitialisingDevices = false;
 
             _applicationMessenger.QueueMessage(FrameworkMessage.GraphicsDeviceRecreated);
+        }
+
+        internal static void RecreateWithWindowHandlersMoved(Func<IWindow> currentWindow, Action releaseResources, Action createGraphicsDevice)
+        {
+            //Handlers (Core, Display) were attached once at startup. Take them off before release closes the old window, so closing raises nothing (Core's Closed stops the loop)
+            var old = currentWindow();
+
+            var closed = old.Closed;
+            var resized = old.Resized;
+            var focusLost = old.FocusLost;
+            var focusGained = old.FocusGained;
+            var closing = old.Closing;
+
+            old.Closed = null;
+            old.Resized = null;
+            old.FocusLost = null;
+            old.FocusGained = null;
+            old.Closing = null;
+
+            releaseResources();
+            createGraphicsDevice();
+
+            var created = currentWindow();
+
+            created.Closed = closed;
+            created.Resized = resized;
+            created.FocusLost = focusLost;
+            created.FocusGained = focusGained;
+            created.Closing = closing;
         }
 
         public void ReleaseResources()
