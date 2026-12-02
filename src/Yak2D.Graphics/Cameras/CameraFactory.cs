@@ -28,7 +28,7 @@ namespace Yak2D.Graphics
                                      Vector2.Zero);
         }
 
-        //Left Handed Coordinate System
+        //Right Handed Coordinate System
         public ICameraModel3D CreateCamera3D(Vector3 position,
                                              Vector3 lookAt,
                                              Vector3 up,

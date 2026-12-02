@@ -22,11 +22,34 @@ namespace Yak2D.Graphics
 
     public class CameraModel3D : ICameraModel3D
     {
-        public ResourceSet WvpResource { get; private set; }
-        public ResourceSet PositionResource { get; private set; }
+        public ResourceSet WvpResource
+        {
+            get
+            {
+                UploadIfDirty();
+                return _wvpResource;
+            }
+        }
+
+        public ResourceSet PositionResource
+        {
+            get
+            {
+                UploadIfDirty();
+                return _positionResource;
+            }
+        }
 
         private DeviceBuffer _wvpMatrixBuffer;
         private DeviceBuffer _cameraPositionBuffer;
+
+        private ResourceLayout _wvpLayout;
+        private ResourceLayout _positionLayout;
+
+        private ResourceSet _wvpResource;
+        private ResourceSet _positionResource;
+
+        private bool _buffersDirty;
 
         private readonly ISystemComponents _components;
 
@@ -53,8 +76,10 @@ namespace Yak2D.Graphics
 
         public void Destroy()
         {
-            WvpResource.Dispose();
-            PositionResource.Dispose();
+            _wvpResource.Dispose();
+            _positionResource.Dispose();
+            _wvpLayout.Dispose();
+            _positionLayout.Dispose();
             _wvpMatrixBuffer.Dispose();
             _cameraPositionBuffer.Dispose();
         }
@@ -65,24 +90,26 @@ namespace Yak2D.Graphics
             _wvpMatrixBuffer = _components.Factory.CreateBuffer(new BufferDescription(MeshVertexUniforms.SizeInBytes, BufferUsage.UniformBuffer | BufferUsage.Dynamic));
 
             //Duped layouts from renderer
-            WvpResource = _components.Factory.CreateResourceSet(
-                    new ResourceSetDescription(
-                        _components.Factory.CreateResourceLayout(
-                            new ResourceLayoutDescription(
-                                new ResourceLayoutElementDescription("VertexUniforms", ResourceKind.UniformBuffer, ShaderStages.Vertex)
-                                )), _wvpMatrixBuffer)
+            _wvpLayout = _components.Factory.CreateResourceLayout(
+                new ResourceLayoutDescription(
+                    new ResourceLayoutElementDescription("VertexUniforms", ResourceKind.UniformBuffer, ShaderStages.Vertex)
+                    ));
+
+            _wvpResource = _components.Factory.CreateResourceSet(
+                    new ResourceSetDescription(_wvpLayout, _wvpMatrixBuffer)
             );
 
             //CameraPosition - In Fragment Shader
             _cameraPositionBuffer = _components.Factory.CreateBuffer(new BufferDescription(FragUniforms.SizeInBytes, BufferUsage.UniformBuffer | BufferUsage.Dynamic));
 
             //Duped layouts from renderer
-            PositionResource = _components.Factory.CreateResourceSet(
-                new ResourceSetDescription(
-                    _components.Factory.CreateResourceLayout(
-                        new ResourceLayoutDescription(
-                            new ResourceLayoutElementDescription("FragUniforms", ResourceKind.UniformBuffer, ShaderStages.Fragment)
-                            )), _cameraPositionBuffer)
+            _positionLayout = _components.Factory.CreateResourceLayout(
+                new ResourceLayoutDescription(
+                    new ResourceLayoutElementDescription("FragUniforms", ResourceKind.UniformBuffer, ShaderStages.Fragment)
+                    ));
+
+            _positionResource = _components.Factory.CreateResourceSet(
+                new ResourceSetDescription(_positionLayout, _cameraPositionBuffer)
             );
         }
 
@@ -95,7 +122,7 @@ namespace Yak2D.Graphics
 
             if (updateBuffer)
             {
-                UpdateCameraBuffers();
+                _buffersDirty = true;
             }
         }
 
@@ -104,11 +131,17 @@ namespace Yak2D.Graphics
             _cameraPosition = position;
             _view = Matrix4x4.CreateLookAt(position, lookAt, up);
 
-            UpdateCameraBuffers();
+            _buffersDirty = true;
         }
-       
-        private void UpdateCameraBuffers()
+
+        //Uploads are deferred to the resource set reads (render recording), which happen after the previous frame has completed
+        private void UploadIfDirty()
         {
+            if (!_buffersDirty)
+            {
+                return;
+            }
+
             var WVP = Matrix4x4.Identity * _view * _projection;
 
             var vertexUniforms = new MeshVertexUniforms
@@ -124,6 +157,8 @@ namespace Yak2D.Graphics
             };
 
             _components.Device.UpdateBuffer(_cameraPositionBuffer, 0, ref fragUniforms);
+
+            _buffersDirty = false;
         }
     }
 }

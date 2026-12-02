@@ -6,11 +6,24 @@ namespace Yak2D.Graphics
 {
     public class CameraModel2D : ICameraModel2D
     {
-        public ResourceSet ResourceSet { get; set; }
+        public ResourceSet ResourceSet
+        {
+            get
+            {
+                UploadIfDirty();
+                return _resourceSet;
+            }
+        }
 
         private readonly ISystemComponents _components;
 
         private DeviceBuffer _worldViewProjectionBuffer;
+        private ResourceLayout _resourceLayout;
+        private ResourceSet _resourceSet;
+
+        private Matrix4x4 _worldMatrix;
+        private Matrix4x4 _screenMatrix;
+        private bool _buffersDirty;
 
         private float _zoom;
         private Vector2 _worldCameraFocus;
@@ -24,19 +37,23 @@ namespace Yak2D.Graphics
                                 float initialZoom,
                                 Vector2 initialWorldFocusPosition)
         {
+            ValidateResolution(initVirtualResolutionX, initVirtualResolutionY);
+
             _components = components;
 
             _worldViewProjectionBuffer = components.Factory.CreateBuffer(new BufferDescription(128, BufferUsage.UniformBuffer | BufferUsage.Dynamic));
 
-            var resourceLayout = components.Factory.CreateResourceLayout(
+            _resourceLayout = components.Factory.CreateResourceLayout(
                 new ResourceLayoutDescription(
                     new ResourceLayoutElementDescription("WorldViewProjection", ResourceKind.UniformBuffer, ShaderStages.Vertex)
                 )
             );
 
-            ResourceSet = components.Factory.CreateResourceSet(
-                    new ResourceSetDescription(resourceLayout, _worldViewProjectionBuffer)
+            _resourceSet = components.Factory.CreateResourceSet(
+                    new ResourceSetDescription(_resourceLayout, _worldViewProjectionBuffer)
             );
+
+            _zoom = 1.0f;
 
             SetWorldFocusAndZoom(initialWorldFocusPosition, initialZoom);
             SetWorldRotationRadiansClockwiseFromPositiveY(0.0f);
@@ -48,7 +65,8 @@ namespace Yak2D.Graphics
 
         public void Destroy()
         {
-            ResourceSet.Dispose();
+            _resourceSet.Dispose();
+            _resourceLayout.Dispose();
             _worldViewProjectionBuffer.Dispose();
         }
 
@@ -152,9 +170,18 @@ namespace Yak2D.Graphics
 
         public void SetVirtualResolution(uint width, uint height)
         {
+            ValidateResolution(width, height);
             SetResolution(width, height);
             UpdateScreenMatrix();
             UpdateWorldMatrix();
+        }
+
+        private static void ValidateResolution(uint width, uint height)
+        {
+            if (width == 0 || height == 0)
+            {
+                throw new Yak2DException(string.Concat("Camera virtual resolution must be non-zero in width and height (was ", width, "x", height, ")"));
+            }
         }
 
         private void SetResolution(uint width, uint height)
@@ -170,8 +197,8 @@ namespace Yak2D.Graphics
 
         private void UpdateScreenMatrix()
         {
-            var orthographicProjection = Matrix4x4.CreateOrthographic(_virtualResolutionX, _virtualResolutionY, 0.0f, 1.0f);
-            _components.Device.UpdateBuffer(_worldViewProjectionBuffer, 64, ref orthographicProjection);
+            _screenMatrix = Matrix4x4.CreateOrthographic(_virtualResolutionX, _virtualResolutionY, 0.0f, 1.0f);
+            _buffersDirty = true;
         }
 
         private void UpdateWorldMatrix()
@@ -188,9 +215,24 @@ namespace Yak2D.Graphics
             var translation = Matrix4x4.CreateTranslation(new Vector3(-_worldCameraFocus, 0.0f));
             var rotation = Matrix4x4.CreateRotationZ(_worldCameraRotationRads); //Need to think through why Vector2.Transform(Mat3x3 Rot) is anticlockwise and this mat4x4 is clockwise for positive angle
 
-            var worldModelViewProjection = Matrix4x4.Multiply(Matrix4x4.Multiply(translation, rotation), orthographicProjection);
+            _worldMatrix = Matrix4x4.Multiply(Matrix4x4.Multiply(translation, rotation), orthographicProjection);
+            _buffersDirty = true;
+        }
 
-            _components.Device.UpdateBuffer(_worldViewProjectionBuffer, 0, ref worldModelViewProjection);
+        //Uploads are deferred to the resource set read (render recording), which happens after the previous frame has completed
+        private void UploadIfDirty()
+        {
+            if (!_buffersDirty)
+            {
+                return;
+            }
+
+            var world = _worldMatrix;
+            var screen = _screenMatrix;
+            _components.Device.UpdateBuffer(_worldViewProjectionBuffer, 0, ref world);
+            _components.Device.UpdateBuffer(_worldViewProjectionBuffer, 64, ref screen);
+
+            _buffersDirty = false;
         }
     }
 }

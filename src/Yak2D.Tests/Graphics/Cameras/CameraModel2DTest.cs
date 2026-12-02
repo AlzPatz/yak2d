@@ -82,7 +82,9 @@ namespace Yak2D.Tests
             camera.SetWorldFocusZoomAndRotationRadiansAngleClockwiseFromPositiveY(Vector2.Zero, 2.0f, 45.0f); //x3
             camera.SetWorldFocusZoomAndRotationUsingUpVector(Vector2.Zero, 2.0f, Vector2.UnitX); //x3
 
-            components.Device.Received(11).UpdateBuffer(Arg.Any<DeviceBuffer>(), Arg.Any<uint>(), ref Arg.Any<Matrix4x4>());
+            components.Device.DidNotReceive().UpdateBuffer(Arg.Any<DeviceBuffer>(), Arg.Any<uint>(), ref Arg.Any<Matrix4x4>());
+            _ = camera.ResourceSet;
+            components.Device.ReceivedWithAnyArgs().UpdateBuffer(Arg.Any<DeviceBuffer>(), Arg.Any<uint>(), ref Arg.Any<Matrix4x4>());
         }
     }
 }
