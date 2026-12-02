@@ -7,6 +7,7 @@ namespace Yak2D
     {
         /// <summary>
         /// Returns the number of user fonts currently loaded
+        /// Destroyed fonts are still counted until the end of the frame
         /// </summary>
         int UserFontCount { get; }
 
@@ -20,18 +21,21 @@ namespace Yak2D
 
         /// <summary>
         /// Destroy a user font
+        /// Takes effect at the end of the frame: until then the count does not drop and the id still resolves
         /// </summary>
         /// <param name="font">The Font reference to destroy</param>
         void DestroyFont(IFont font);
 
         /// <summary>
         /// Destroy a user font
+        /// Takes effect at the end of the frame: until then the count does not drop and the id still resolves
         /// </summary>
         /// <param name="font">The Font id to destroy</param>
         void DestroyFont(ulong font);
 
         /// <summary>
         /// Destroy all the user fonts
+        /// Takes effect at the end of the frame: until then the count does not drop and the id still resolves
         /// </summary>
         void DestroyAllUserFonts();
 

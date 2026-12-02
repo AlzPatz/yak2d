@@ -116,7 +116,7 @@ namespace Yak2D
         public float FpsCalculationUpdatePeriod { get; set; }
 
         /// <summary>
-        /// The root folder (either on disk or as an embedded resource location) for the user texture files (.png)
+        /// The root folder (either on disk or as an embedded resource location) for the user texture files, each an image asset (see <see cref="ImageFormat"/>)
         /// </summary>
         public string TextureFolderRootName { get; set; }
 

@@ -11,7 +11,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="textureWidth">Width in pixels</param>
         /// <param name="textureHeight">Height in pixels</param>
-        /// <param name="numQuarterWaves">A quarter wave is 90 degress / PI radians of a sinusodial curve</param>
+        /// <param name="numQuarterWaves">A quarter wave is 90 degrees / PI/2 radians of a sinusodial curve</param>
         /// <param name="taperInner">Intensity will be scaled from 0 in the centre to 1.0 at the mid radius distance</param>
         /// <param name="taperOuter">Intensity will be scaled from 1.0 at the mid radius distance to 0 at the outer radius distance</param>
         /// <param name="centreWaveStartPoint">Set where on the sinusodial curve the wave oscillations start</param>
@@ -30,7 +30,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="textureWidth">Width in pixels</param>
         /// <param name="textureHeight">Height in pixels</param>
-        /// <param name="numQuarterWaves">A quarter wave is 90 degress / PI radians of a sinusodial curve</param>
+        /// <param name="numQuarterWaves">A quarter wave is 90 degrees / PI/2 radians of a sinusodial curve</param>
         /// <param name="taperInner">Intensity will be scaled from 0 in the centre to 1.0 at the mid radius distance</param>
         /// <param name="taperOuter">Intensity will be scaled from 1.0 at the mid radius distance to 0 at the outer radius distance</param>
         /// <param name="centreWaveStartPoint">Set where on the sinusodial curve the wave oscillations start</param>

@@ -29,7 +29,7 @@ namespace Yak2D
         bool IsMouseOverWindow { get; }
 
         /// <summary>
-        /// How far the mouse has moved over the desktop since the last update
+        /// How far the mouse has moved over the window since the last update, in window pixels
         /// </summary>
         Vector2 MousePositionDeltaSinceLastFrame { get; }
 

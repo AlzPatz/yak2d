@@ -15,16 +15,19 @@ namespace Yak2D
     {
         /// <summary>
         /// Surfaces includes all Textures and RenderTargets
+        /// Destroyed surfaces are still counted until the end of the frame
         /// </summary>
         int TotalUserSurfaceCount { get; }
 
         /// <summary>
         /// Render Targets can be drawn too, and used in place of textures as a source of pixel data
+        /// Destroyed render targets are still counted until the end of the frame
         /// </summary>
         int UserRenderTargetCount { get; }
 
         /// <summary>
         /// Textures cannot be drawn too, they do not have a depth component
+        /// Destroyed textures are still counted until the end of the frame
         /// </summary>
         int UserTextureCount { get; }
 
@@ -49,6 +52,7 @@ namespace Yak2D
 
         /// <summary>
         /// Load a texture from an image asset
+        /// If the asset cannot be found, returns null and reports the failure through the framework messenger
         /// </summary>
         /// <param name="path">Image asset name including path (no file extension)</param>
         /// <param name="assetType">Embedded in the binary or a file location</param>
@@ -72,11 +76,12 @@ namespace Yak2D
                              bool generateMipMaps = true);
 
         /// <summary>
-        /// Loads texture colour data from a .png image asset
+        /// Loads texture colour data from an image asset (see <see cref="ImageFormat"/>)
         /// The returned Pixels are ordered in rows with the top-left pixel at index 0: row 0 is the top of the image on every backend
         /// (the data can be passed straight to CreateRgbaFromData, which mirrors rows itself where the backend needs it)
+        /// If the asset cannot be found, returns an empty (default) TextureData (Width and Height 0, Pixels null) and reports the failure through the framework messenger
         /// </summary>
-        /// <param name="path">Image (.png) asset name including path (no file extension)</param>
+        /// <param name="path">Image asset name including path (no file extension)</param>
         /// <param name="assetType">Embedded in the binary or a file location</param>
         /// <param name="imageFormat">Image file encoding</param>
         TextureData LoadTextureColourData(string path,
@@ -124,6 +129,7 @@ namespace Yak2D
 
         /// <summary>
         /// Return dimensions of a surface
+        /// An unknown id returns Size(0, 0) and reports the failure through the framework messenger
         /// </summary>
         /// <param name="surface">Surface (Texture or RenderTarget) id</param>
         Size GetSurfaceDimensions(ulong surface);
@@ -143,28 +149,33 @@ namespace Yak2D
 
         /// <summary>
         /// Remove surface object data from framework
+        /// Takes effect at the end of the frame: until then the count does not drop and the id still resolves
         /// </summary>
         /// <param name="surface">The surface (RenderTarget or Texture) reference to destroy</param>
         void DestroySurface(ITexture surface);
 
         /// <summary>
         /// Remove surface object data from framework
+        /// Takes effect at the end of the frame: until then the count does not drop and the id still resolves
         /// </summary>
         /// <param name="surface">The surface (RenderTarget or Texture) id to destroy</param>
         void DestroySurface(ulong surface);
 
         /// <summary>
         /// Destroy all user surfaces (render targets and textures)
+        /// Takes effect at the end of the frame: until then the count does not drop and the id still resolves
         /// </summary>
         void DestoryAllUserSurfaces();
 
         /// <summary>
         /// Destroy all user render targets
+        /// Takes effect at the end of the frame: until then the count does not drop and the id still resolves
         /// </summary>
         void DestroyAllUserRenderTargets();
 
         /// <summary>
         /// Destroy all user textures
+        /// Takes effect at the end of the frame: until then the count does not drop and the id still resolves
         /// </summary>
         void DestroyAllUserTextures();
     }

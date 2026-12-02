@@ -73,6 +73,7 @@ namespace Yak2D
         /// Sets window title bar text
         /// </summary>
         /// <param name="title">Title text"</param>
+        /// <exception cref="Yak2DException">Thrown when the title is null, empty or whitespace</exception>
         void SetWindowTitle(string title);
 
         /// <summary>

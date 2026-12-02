@@ -13,12 +13,12 @@ namespace Yak2D
         /// </summary>
         /// <param name="cycle">The distortion object can be looped</param>
         /// <param name="coordinateSpace">The coordinate space (world or screen) that the distortion object should be drawn in</param>
-        /// <param name="durationInSeconds">The length of a single cycle</param>
+        /// <param name="durationInSeconds">The length of a single cycle in seconds; must be greater than 0; a non-positive value throws <see cref="Yak2DException"/></param>
         /// <param name="texture">The texture reference</param>
         /// <param name="initPosition">Location the textured quad is positioned at the start of a cycle</param>
         /// <param name="finalPosition">The textured quad's final position, position is interpolated from init to final over the cycle</param>
-        /// <param name="initSize">Quad (square) dimensions at the start of a cycle</param>
-        /// <param name="finalSize">Quad (square) dimensions at the end of a cycle, the size is interpolated over the cycle</param>
+        /// <param name="initSize">Quad width and height at the start of a cycle</param>
+        /// <param name="finalSize">Quad width and height at the end of a cycle, the size is interpolated over the cycle</param>
         /// <param name="initIntensity">Drawn intensity of texture at the start of a cycle</param>
         /// <param name="finalIntensity">Drawn intensity of texture at the end of a cycle, the intensity is interpolated over the cycle</param>
         /// <param name="initialRotation">Rotation in degress at the start of a cycle</param>
