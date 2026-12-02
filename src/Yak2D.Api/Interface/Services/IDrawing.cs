@@ -26,11 +26,13 @@ namespace Yak2D
 
         /// <summary>
         /// Get size of texture in pixels
+        /// An unknown id returns Size(0, 0) and the problem is reported through the framework messenger
         /// </summary>
         /// <param name="texture">Texture reference"</param>
         Size GetSurfaceDimensions(ITexture texture);
         /// <summary>
         /// Get size of texture in pixels
+        /// An unknown id returns Size(0, 0) and the problem is reported through the framework messenger
         /// </summary>
         /// <param name="texture">Texture id"</param>
         Size GetSurfaceDimensions(ulong texture);
@@ -40,7 +42,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DrawStage reference that the persistent queue will be added too</param>
         /// <param name="requests">Draw requests that will for the persistent part of the draw queue</param>
-        /// <param name="validate">Check whether the content of draw request array appears valid. If this fails, null is returned</param>
+        /// <param name="validate">Check whether the content of draw request array appears valid. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         IPersistentDrawQueue CreatePersistentDrawQueue(IDrawStage stage,
                                                        DrawRequest[] requests,
                                                        bool validate = false);
@@ -50,7 +52,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DrawStage id that the persistent queue will be added too</param>
         /// <param name="requests">Draw requests that will for the persistent part of the draw queue</param>
-        /// <param name="validate">Check whether the content of draw request array appears valid. If this fails, null is returned</param>
+        /// <param name="validate">Check whether the content of draw request array appears valid. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         IPersistentDrawQueue CreatePersistentDrawQueue(ulong stage,
                                                        DrawRequest[] requests,
                                                        bool validate = false);
@@ -88,7 +90,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DrawStage reference</param>
         /// <param name="request">Draw request to add to queue</param>
-        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void Draw(IDrawStage stage,
                   DrawRequest request,
                   bool validate = false);
@@ -98,7 +100,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DrawStage id</param>
         /// <param name="request">Draw request to add to queue</param>
-        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void Draw(ulong stage,
                   DrawRequest request,
                   bool validate = false);
@@ -108,7 +110,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DrawStage reference</param>
         /// <param name="request">Draw request to add to queue</param>
-        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void Draw(IDrawStage stage,
                   ref DrawRequest request,
                   bool validate = false);
@@ -119,7 +121,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DrawStage id</param>
         /// <param name="request">Draw request to add to queue</param>
-        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void Draw(ulong stage,
                   ref DrawRequest request,
                   bool validate = false);
@@ -139,7 +141,7 @@ namespace Yak2D
         /// <param name="texWrap1">Secondary Texure Coordinate Wrap behaviour</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
         /// <param name="layer">Negative values are treated as 0 (rejected when validate is true). The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
-        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void Draw(IDrawStage stage,
                     CoordinateSpace target,
                     FillType type,
@@ -169,7 +171,7 @@ namespace Yak2D
         /// <param name="texWrap1">Secondary Texure Coordinate Wrap behaviour</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
         /// <param name="layer">Negative values are treated as 0 (rejected when validate is true). The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
-        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void Draw(ulong stage,
                     CoordinateSpace target,
                     FillType type,
@@ -189,7 +191,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DistortionStage Reference that the persistent queue will be added too</param>
         /// <param name="requests">Distortion Draw requests that will for the persistent part of the draw queue</param>
-        /// <param name="validate">Check whether the content of distortion draw request array appears valid. If this fails, null is returned</param>
+        /// <param name="validate">Check whether the content of distortion draw request array appears valid. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         IPersistentDistortionQueue CreatePersistentDistortQueue(IDistortionStage stage,
                                                                 DistortionDrawRequest[] requests,
                                                                 bool validate = false);
@@ -199,7 +201,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DistortionStage id that the persistent queue will be added too</param>
         /// <param name="requests">Distortion Draw requests that will for the persistent part of the draw queue</param>
-        /// <param name="validate">Check whether the content of distortion draw request array appears valid. If this fails, null is returned</param>
+        /// <param name="validate">Check whether the content of distortion draw request array appears valid. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         IPersistentDistortionQueue CreatePersistentDistortQueue(ulong stage,
                                                                 DistortionDrawRequest[] requests,
                                                                 bool validate = false);
@@ -237,7 +239,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DistortionStage reference</param>
         /// <param name="request">Distortion Draw request to add to queue</param>
-        /// <param name="validate">Check whether the content of the distortion draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the distortion draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void DrawDistortion(IDistortionStage stage,
                             DistortionDrawRequest request,
                             bool validate = false);
@@ -247,7 +249,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DistortionStage id</param>
         /// <param name="request">Distortion Draw request to add to queue</param>
-        /// <param name="validate">Check whether the content of the distortion draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the distortion draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void DrawDistortion(ulong stage,
                             DistortionDrawRequest request,
                             bool validate = false);
@@ -257,7 +259,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DistortionStage reference</param>
         /// <param name="request">Distortion Draw request to add to queue</param>
-        /// <param name="validate">Check whether the content of the distortion draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the distortion draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void DrawDistortion(IDistortionStage stage,
                             ref DistortionDrawRequest request,
                             bool validate = false);
@@ -267,7 +269,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="stage">DistortionStage id</param>
         /// <param name="request">Distortion Draw request to add to queue</param>
-        /// <param name="validate">Check whether the content of the distortion draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the distortion draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void DrawDistortion(ulong stage,
                             ref DistortionDrawRequest request,
                             bool validate = false);
@@ -286,7 +288,7 @@ namespace Yak2D
         /// <param name="texWrap0">Primary Texture Coordinate Wrap behaviour</param>
         /// <param name="texWrap1">Secondary Texure Coordinate Wrap behaviour</param>
         /// <param name="intensity">Scalar quantity to multply the height factor of the drawn pixels</param>
-        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void DrawDistortion(IDistortionStage stage,
                     CoordinateSpace target,
                     FillType type,
@@ -315,7 +317,7 @@ namespace Yak2D
         /// <param name="texWrap0">Primary Texture Coordinate Wrap behaviour</param>
         /// <param name="texWrap1">Secondary Texure Coordinate Wrap behaviour</param>
         /// <param name="intensity">Scalar quantity to multply the height factor of the drawn pixels</param>
-        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue</param>
+        /// <param name="validate">Check whether the content of the draw request appears valid before adding to the queue. If validation fails, a <see cref="Yak2DException"/> is thrown and the reason is also written to the framework messenger</param>
         void DrawDistortion(ulong stage,
                     CoordinateSpace target,
                     FillType type,
@@ -338,10 +340,10 @@ namespace Yak2D
         /// <param name="text">Text string to draw</param>
         /// <param name="colour">Text colour</param>
         /// <param name="fontSize">Font size in pixels</param>
-        /// <param name="position">Position of text string (x dependent on justify, y is top)</param>
+        /// <param name="position">Position of the text. x depends on justify. y is the vertical centre of the first line: the top of the line is fontSize / 2 above y. Each further line (after '\n') is one line height lower.</param>
         /// <param name="justify">Horizontal positioning of text relative to position</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">Negative values are treated as 0 (rejected when validate is true). The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="font">Font reference to use, null uses a default font</param>
         /// <param name="useKerningsWhereAvaliable">Use font kerning data for spacing adjustments if font contains this data</param>
         void DrawString(IDrawStage stage,
@@ -364,10 +366,10 @@ namespace Yak2D
         /// <param name="text">Text string to draw</param>
         /// <param name="colour">Text colour</param>
         /// <param name="fontSize">Font size in pixels</param>
-        /// <param name="position">Position of text string (x dependent on justify, y is top)</param>
+        /// <param name="position">Position of the text. x depends on justify. y is the vertical centre of the first line: the top of the line is fontSize / 2 above y. Each further line (after '\n') is one line height lower.</param>
         /// <param name="justify">Horizontal positioning of text relative to position</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">Negative values are treated as 0 (rejected when validate is true). The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="font">Font id to use</param>
         /// <param name="useKerningsWhereAvaliable">Use font kerning data for spacing adjustments if font contains this data</param>
         void DrawString(ulong stage,
@@ -391,10 +393,10 @@ namespace Yak2D
         /// <param name="text">Text string to draw</param>
         /// <param name="colour">Text colour</param>
         /// <param name="fontSize">Font size in pixels</param>
-        /// <param name="position">Position of text string (x dependent on justify, y is top)</param>
+        /// <param name="position">Position of the text. x depends on justify. y is the vertical centre of the first line: the top of the line is fontSize / 2 above y. Each further line (after '\n') is one line height lower.</param>
         /// <param name="justify">Horizontal positioning of text relative to position</param>
         /// <param name="depth">Z depth of vertices defining ordering within a layer (0.0 [front] to 1.0 [back])</param>
-        /// <param name="layer">Negative values are treated as 0 (rejected when validate is true). The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
+        /// <param name="layer">Negative values are treated as 0. The layer that these vertices belong too, lower layers are drawn behind higher layers</param>
         /// <param name="useKerningsWhereAvaliable">Use font kerning data for spacing adjustments if font contains this data</param>
         void DrawString(ulong stage,
                         CoordinateSpace target,

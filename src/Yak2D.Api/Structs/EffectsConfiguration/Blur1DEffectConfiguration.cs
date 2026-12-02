@@ -13,7 +13,7 @@ namespace Yak2D
         public float MixAmount { get; set; }
 
         /// <summary>
-        /// Number of blur samples (MAX 8, will be capped)
+        /// Number of blur samples per side of the centre, clamped to 0..7 (0 = centre only)
         /// </summary>
         public int NumberOfBlurSamples { get; set; }
 

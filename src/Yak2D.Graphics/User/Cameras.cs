@@ -24,7 +24,7 @@ namespace Yak2D.Graphics
                                                           virtualResolutionHeight,
                                                           zoom);
 
-        //Left Handed Coordinate System
+        //Right Handed Coordinate System (+z towards the viewer)
         public ICamera3D CreateCamera3D(Vector3 position,
                                  Vector3 lookAt,
                                  Vector3 up,

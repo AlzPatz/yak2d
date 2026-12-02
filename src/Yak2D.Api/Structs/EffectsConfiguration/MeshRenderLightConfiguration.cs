@@ -35,7 +35,7 @@ namespace Yak2D
         public float AmbientCoefficient { get; set; }
 
         /// <summary>
-        /// Spotlight only
+        /// Spotlight only - the cone's half-angle in degrees (angle between the cone direction and the edge of the cone)
         /// </summary>
         public float ConeAngle { get; set; }
 

@@ -22,20 +22,21 @@ namespace Yak2D
 
         /// <summary>
         /// Create a Camera for use in 2D drawing operations
+        /// A zero virtual resolution width or height throws <see cref="Yak2DException"/>
         /// </summary>
-        /// <param name="virtualResolutionWidth">The Camera's view window 'pixel' width in terms of the global coordinate system</param>
-        /// <param name="virtualResolutionHeight">The Camera's view window 'pixel' height in terms of the global coordinate system</param>
-        /// <param name="zoom">The Camera's view window world-view zoom factor</param>
+        /// <param name="virtualResolutionWidth">The Camera's view window 'pixel' width in terms of the global coordinate system. Zero throws <see cref="Yak2DException"/></param>
+        /// <param name="virtualResolutionHeight">The Camera's view window 'pixel' height in terms of the global coordinate system. Zero throws <see cref="Yak2DException"/></param>
+        /// <param name="zoom">The Camera's view window world-view zoom factor. A zoom &lt;= 0 is replaced with 1</param>
         ICamera2D CreateCamera2D(uint virtualResolutionWidth = 960,
                                  uint virtualResolutionHeight = 540,
                                  float zoom = 1.0f);
         /// <summary>
-        /// Create a Camera for use in 3D rendering operations. Left-handed coordinate system
+        /// Create a Camera for use in 3D rendering operations. Right-handed coordinate system (+z towards the viewer)
         /// </summary>
         /// <param name="position">Camera's position in 3D space</param>
         /// <param name="lookAt">A point in 3D space that the camera is looking at</param>
         /// <param name="up">A unit vector describing the direction that is 'up' relative to the Camera view</param>
-        /// <param name="fieldOfViewDegress">Horizontal field of view angle in degress"</param>
+        /// <param name="fieldOfViewDegress">Vertical field of view in degrees</param>
         /// <param name="aspectRatio">Aspect ratio of camera's viewport (width / height)"</param>
         /// <param name="nearPlane">Closest distance to camera in 3D space that an object would be rendered"</param>
         /// <param name="farPlane">Furthest distance to camera in 3D space that an object would be rendered"</param>
@@ -49,6 +50,7 @@ namespace Yak2D
 
         /// <summary>
         /// Set a Camera's view window dimensions in terms of the global coordinate system
+        /// A zero width or height throws <see cref="Yak2DException"/>
         /// </summary>
         /// <param name="camera">The camera to modify</param>
         /// <param name="width">The camera's width in terms of the global coordinate system</param>
@@ -56,6 +58,7 @@ namespace Yak2D
         void SetCamera2DVirtualResolution(ICamera2D camera, uint width, uint height);
         /// <summary>
         /// Set a Camera's view window dimensions in terms of the global coordinate system
+        /// A zero width or height throws <see cref="Yak2DException"/>
         /// </summary>
         /// <param name="camera">The id key of the camera to modify</param>
         /// <param name="width">The camera's width in terms of the global coordinate system</param>
@@ -67,14 +70,14 @@ namespace Yak2D
         /// </summary>
         /// <param name="camera">The camera to modify</param>
         /// <param name="focus">The world position to use as the camera's focus point</param>
-        /// <param name="zoom">The camera's world zoom factor</param>
+        /// <param name="zoom">The camera's world zoom factor. A zoom &lt;= 0 is ignored (the current zoom is kept)</param>
         void SetCamera2DFocusAndZoom(ICamera2D camera, Vector2 focus, float zoom);
         /// <summary>
         /// Set a Camera's world focus position and zoom
         /// </summary>
         /// <param name="camera">The id key of the camera to modify</param>
         /// <param name="focus">The world position to use as the camera's focus point</param>
-        /// <param name="zoom">The camera's world zoom factor</param>
+        /// <param name="zoom">The camera's world zoom factor. A zoom &lt;= 0 is ignored (the current zoom is kept)</param>
         void SetCamera2DFocusAndZoom(ulong camera, Vector2 focus, float zoom);
 
         /// <summary>
@@ -108,7 +111,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="camera">The camera to modify</param>
         /// <param name="focus">The world position to use as the camera's focus point</param>
-        /// <param name="zoom">The camera's world zoom factor</param>
+        /// <param name="zoom">The camera's world zoom factor. A zoom &lt;= 0 is ignored (the current zoom is kept)</param>
         /// <param name="angle">Angle in RADIANS representing a clockwise rotation from the positive Y axis direction</param>
         void SetCamera2DFocusZoomAndRotation(ICamera2D camera, Vector2 focus, float zoom, float angle);
         /// <summary>
@@ -116,7 +119,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="camera">The id key of the camera to modify</param>
         /// <param name="focus">The world position to use as the camera's focus point</param>
-        /// <param name="zoom">The camera's world zoom factor</param>
+        /// <param name="zoom">The camera's world zoom factor. A zoom &lt;= 0 is ignored (the current zoom is kept)</param>
         /// <param name="angle">Angle in RADIANS representing a clockwise rotation from the positive Y axis direction</param>
         void SetCamera2DFocusZoomAndRotation(ulong camera, Vector2 focus, float zoom, float angle);
 
@@ -125,7 +128,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="camera">The camera to modify</param>
         /// <param name="focus">The world position to use as the camera's focus point</param>
-        /// <param name="zoom">The camera's world zoom factor</param>
+        /// <param name="zoom">The camera's world zoom factor. A zoom &lt;= 0 is ignored (the current zoom is kept)</param>
         /// <param name="up">A unit vector pointing in the upwards direction of the camera</param>
         void SetCamera2DFocusZoomAndRotation(ICamera2D camera, Vector2 focus, float zoom, Vector2 up);
         /// <summary>
@@ -133,7 +136,7 @@ namespace Yak2D
         /// </summary>
         /// <param name="camera">The id key of the camera to modify</param>
         /// <param name="focus">The world position to use as the camera's focus point</param>
-        /// <param name="zoom">The camera's world zoom factor</param>
+        /// <param name="zoom">The camera's world zoom factor. A zoom &lt;= 0 is ignored (the current zoom is kept)</param>
         /// <param name="up">A unit vector pointing in the upwards direction of the camera</param>
         void SetCamera2DFocusZoomAndRotation(ulong camera, Vector2 focus, float zoom, Vector2 up);
 
@@ -213,7 +216,7 @@ namespace Yak2D
         /// Set a Camera's 3D view projection
         /// </summary>
         /// <param name="camera">The camera to modify</param>
-        /// <param name="fovDegress">Horizontal field of view angle in degress"</param>
+        /// <param name="fovDegress">Vertical field of view in degrees</param>
         /// <param name="aspectRatio">Aspect ratio of camera's viewport (width / height)"</param>
         /// <param name="nearPlane">Closest distance to camera in 3D space that an object would be rendered"</param>
         /// <param name="farPlane">Furthest distance to camera in 3D space that an object would be rendered"</param>
@@ -222,7 +225,7 @@ namespace Yak2D
         /// Set a Camera's 3D view projection
         /// </summary>
         /// <param name="camera">The id key of the camera to modify</param>
-        /// <param name="fovDegress">Horizontal field of view angle in DEGREES"</param>
+        /// <param name="fovDegress">Vertical field of view in degrees</param>
         /// <param name="aspectRatio">Aspect ratio of camera's viewport (width / height)"</param>
         /// <param name="nearPlane">Closest distance to camera in 3D space that an object would be rendered"</param>
         /// <param name="farPlane">Furthest distance to camera in 3D space that an object would be rendered"</param>
@@ -230,26 +233,31 @@ namespace Yak2D
 
         /// <summary>
         /// Destroy all cameras (2D and 3D)
+        /// The destroy takes effect at the end of the frame: until then the counts do not drop and the ids still resolve
         /// </summary>
         void DestroyAllCameras();
 
         /// <summary>
         /// Destroy all 2D cameras
+        /// The destroy takes effect at the end of the frame: until then the counts do not drop and the ids still resolve
         /// </summary>
         void DestroyAllCameras2D();
 
         /// <summary>
         /// Destroy all 3D cameras
-        /// </summary>       
+        /// The destroy takes effect at the end of the frame: until then the counts do not drop and the ids still resolve
+        /// </summary>
         void DestroyAllCameras3D();
 
         /// <summary>
         /// Destroy an existing Camera
+        /// The destroy takes effect at the end of the frame: until then the counts do not drop and the id still resolves
         /// </summary>
         /// <param name="camera">The Camera to destory"</param>
         void DestroyCamera(ICamera camera);
         /// <summary>
         /// Destroy an existing Camera
+        /// The destroy takes effect at the end of the frame: until then the counts do not drop and the id still resolves
         /// </summary>
         /// <param name="camera">The id key of the Camera to destory"</param>
         void DestroyCamera(ulong camera);

@@ -21,8 +21,8 @@ namespace Yak2D
 
         /// <summary>
         /// Source pixel is added to destination based on the source alpha channel
-        /// Desintation[RGB] = Destination[RGB] + (Source[RGB] * Source[A])
-        /// Destination[A] = 1.0 + Source[A]
+        /// Destination[RGB] = Destination[RGB] + (Source[RGB] * Source[A])
+        /// Destination[A] = Destination[A] + (Source[A] * Source[A])
         /// </summary>
         AdditiveAlpha,
 

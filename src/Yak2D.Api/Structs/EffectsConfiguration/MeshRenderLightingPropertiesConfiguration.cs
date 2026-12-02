@@ -15,8 +15,7 @@ namespace Yak2D
 
         /// <summary>
         /// Shininess is per-mesh stage, applies to all lights
-        /// Should be >= 1.0f
-        /// 0 to 1 inclusive is Matt. Greater than 1 is shiny, the higher the number the smaller but more intense the shiny area
+        /// 1 or less is matt; above 1 is shiny, and higher values give a smaller, brighter highlight
         /// </summary>
         public float Shininess { get; set; }
 

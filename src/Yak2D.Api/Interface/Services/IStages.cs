@@ -33,18 +33,21 @@ namespace Yak2D
                                  uint height);
         /// <summary>
         /// Destroy viewport object data
+        /// The destroy takes effect at the end of the frame: until then the counts do not drop and the id still resolves
         /// </summary>
         /// <param name="viewport">The viewport reference to destroy</param>                                 
         void DestroyViewport(IViewport viewport);
 
         /// <summary>
         /// Destroy viewport object data
+        /// The destroy takes effect at the end of the frame: until then the counts do not drop and the id still resolves
         /// </summary>
         /// <param name="viewport">The viewport id to destroy</param>                                 
         void DestroyViewport(ulong viewport);
 
         /// <summary>
         /// Destroy all user created viewport object data
+        /// The destroy takes effect at the end of the frame: until then the counts do not drop and the ids still resolve
         /// </summary>
         void DestroyAllViewports();
 
@@ -152,7 +155,7 @@ namespace Yak2D
         /// Precompiled per-backend shaders (useSpirvCompile false) do not receive the define: a Shaders/OpenGL shader only ever runs on OpenGL,
         /// so it can apply the flip directly.
         /// </remarks>
-        /// <param name="fragmentShaderPathName">Shader code filename (no extension) including path"</param>
+        /// <param name="fragmentShaderPathName">Shader name (no extension). For AssetSourceEnum.File the file is read from Shaders/&lt;name&gt;.glsl when useSpirvCompile is true, otherwise from Shaders/&lt;Backend&gt;/&lt;name&gt;.&lt;ext&gt; relative to the working directory: Vulkan/.spv, OpenGL/.glsl, Direct3D/.hlsl.bytes, Metal/.metallib. For Embedded the resource is &lt;AssemblyName&gt;.Shaders[.&lt;Backend&gt;].&lt;name&gt;.&lt;ext&gt;, and the application assembly overrides the framework's. name may include sub-folders below that root</param>
         /// <param name="assetType">Embedded in the binary or a file location"</param>
         /// <param name="uniformDescriptions">Description of shader uniforms (textures or data structs). One resource set per description, in order. A Texture uniform's set has the texture at binding 0 and the sampler at binding 1, named Texture_&lt;Name&gt; / Sampler_&lt;Name&gt; when useSpirvCompile is true, and Sampler_&lt;Name&gt; / Texture_&lt;Name&gt; for precompiled shaders. A Data uniform is one UniformBuffer element named Name</param>
         /// <param name="blendState">How source pixels are mixed with destination pixels on surfaces</param>
@@ -178,18 +181,21 @@ namespace Yak2D
 
         /// <summary>
         /// Destroy a render stage
+        /// The destroy takes effect at the end of the frame: until then the counts do not drop and the id still resolves
         /// </summary>
         /// <param name="stage">The stage reference to destroy</param>
         void DestroyStage(IRenderStage stage);
 
         /// <summary>
         /// Destroy a render stage
+        /// The destroy takes effect at the end of the frame: until then the counts do not drop and the id still resolves
         /// </summary>
         /// <param name="stage">The stage id to destroy</param>
         void DestroyStage(ulong stage);
 
         /// <summary>
         /// Destroy all render stages
+        /// The destroy takes effect at the end of the frame: until then the counts do not drop and the ids still resolve
         /// </summary>
         void DestroyAllStages();
 
@@ -475,7 +481,7 @@ namespace Yak2D
         /// <param name="stage">The stage reference</param>
         /// <param name="amounts">The target 4-component scalar mix amounts</param>
         /// <param name="transitionSeconds">Time in seconds over which to interpolate the current configuration to the target configuration</param>
-        /// <param name="normalise">Clamp mix values to 1.0</param>
+        /// <param name="normalise">Scale the four amounts so they sum to at most 1.0</param>
         void SetMixStageProperties(IMixStage stage,
                                    Vector4 amounts,
                                    float transitionSeconds = 0.0f,
@@ -487,7 +493,7 @@ namespace Yak2D
         /// <param name="stage">The stage id</param>
         /// <param name="amounts">The target 4-component scalar mix amounts</param>
         /// <param name="transitionSeconds">Time in seconds over which to interpolate the current configuration to the target configuration</param>
-        /// <param name="normalise">Clamp mix values to 1.0</param>
+        /// <param name="normalise">Scale the four amounts so they sum to at most 1.0</param>
         void SetMixStageProperties(ulong stage,
                                    Vector4 amounts,
                                    float transitionSeconds = 0.0f,
