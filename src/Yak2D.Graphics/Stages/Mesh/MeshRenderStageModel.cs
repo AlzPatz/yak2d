@@ -24,6 +24,10 @@ namespace Yak2D.Graphics
         private DeviceBuffer _lightingPropertiesDeviceBuffer;
         private DeviceBuffer _lightsDeviceBuffer;
 
+        private ResourceLayout _lightPropertiesLayout, _lightsLayout;
+
+        private bool _propertiesDirty, _lightsDirty;
+
         private MeshRenderLightingPropertiesConfiguration _currentProperties;
         private MeshRenderLightingPropertiesConfiguration _targetProperties;
         private MeshRenderLightingPropertiesConfiguration _previousProperties;
@@ -61,24 +65,26 @@ namespace Yak2D.Graphics
             _lightingPropertiesDeviceBuffer = _systemComponents.Factory.CreateBuffer(new BufferDescription(LightProperties.SizeInBytes, BufferUsage.UniformBuffer | BufferUsage.Dynamic));
 
             //Duped layouts from renderer
-            LightPropertiesResource = _systemComponents.Factory.CreateResourceSet(
-                    new ResourceSetDescription(
-                        _systemComponents.Factory.CreateResourceLayout(
+            _lightPropertiesLayout = _systemComponents.Factory.CreateResourceLayout(
                             new ResourceLayoutDescription(
                                    new ResourceLayoutElementDescription("LightProperties", ResourceKind.UniformBuffer, ShaderStages.Fragment)
-                                )), _lightingPropertiesDeviceBuffer)
+                                ));
+
+            LightPropertiesResource = _systemComponents.Factory.CreateResourceSet(
+                    new ResourceSetDescription(_lightPropertiesLayout, _lightingPropertiesDeviceBuffer)
             );
 
             //Lights - In Fragment Shader
             _lightsDeviceBuffer = _systemComponents.Factory.CreateBuffer(new BufferDescription(NUMBER_OF_LIGHTS * Light.SizeInBytes, BufferUsage.UniformBuffer | BufferUsage.Dynamic));
 
             //Duped layouts from renderer
-            LightsResource = _systemComponents.Factory.CreateResourceSet(
-                    new ResourceSetDescription(
-                        _systemComponents.Factory.CreateResourceLayout(
+            _lightsLayout = _systemComponents.Factory.CreateResourceLayout(
                             new ResourceLayoutDescription(
                                    new ResourceLayoutElementDescription("LightsUniformBlock", ResourceKind.UniformBuffer, ShaderStages.Fragment)
-                                )), _lightsDeviceBuffer)
+                                ));
+
+            LightsResource = _systemComponents.Factory.CreateResourceSet(
+                    new ResourceSetDescription(_lightsLayout, _lightsDeviceBuffer)
             );
         }
 
@@ -132,7 +138,7 @@ namespace Yak2D.Graphics
             {
                 _currentProperties = config;
                 _isTransitioningProperties = false;
-                UpdatePropertiesBuffer();
+                _propertiesDirty = true; //Uploaded in Update, once the previous frame has completed
                 return;
             }
 
@@ -149,14 +155,20 @@ namespace Yak2D.Graphics
             {
                 SpecularColour = new Vector4(_currentProperties.SpecularColour, 0.0f),
                 Shininess = _currentProperties.Shininess,
-                NumLights = _currentProperties.NumberOfActiveLights
+                NumLights = Utility.Clamper.Clamp(_currentProperties.NumberOfActiveLights, 0, NUMBER_OF_LIGHTS) //Shader loops over Lights[NUMBER_OF_LIGHTS]
             };
 
             _systemComponents.Device.UpdateBuffer(_lightingPropertiesDeviceBuffer, 0, ref properties);
+            _propertiesDirty = false;
         }
 
         public void SetLights(MeshRenderLightConfiguration[] lightConfigurations, float transitionSeconds)
         {
+            if (lightConfigurations == null)
+            {
+                throw new Yak2DException("Mesh Render Stage SetLights: lightConfigurations array is null");
+            }
+
             transitionSeconds = Utility.Clamper.Clamp(transitionSeconds, 0.0f, float.MaxValue);
 
             if (transitionSeconds == 0.0f)
@@ -175,7 +187,8 @@ namespace Yak2D.Graphics
                     }
                 }
 
-                UpdateLightsBuffer();
+                _lightsDirty = true; //Uploaded in Update, once the previous frame has completed
+                return;
             }
 
             for (var n = 0; n < NUMBER_OF_LIGHTS; n++)
@@ -184,6 +197,11 @@ namespace Yak2D.Graphics
                 {
                     _previousLights[n] = _currentLights[n];
                     _targetLights[n] = lightConfigurations[n];
+                }
+                else
+                {
+                    //Lights not supplied stay as they are
+                    _previousLights[n] = _targetLights[n] = _currentLights[n];
                 }
             }
             _transitionTotalTimeLights = transitionSeconds;
@@ -213,6 +231,7 @@ namespace Yak2D.Graphics
             }
 
             _systemComponents.Device.UpdateBuffer(_lightsDeviceBuffer, 0, lights);
+            _lightsDirty = false;
         }
 
         private void GenerateDefaultMesh()
@@ -233,6 +252,16 @@ namespace Yak2D.Graphics
             if (_isTransitioningLights)
             {
                 UpdateLightsTransition(seconds);
+            }
+
+            if (_propertiesDirty)
+            {
+                UpdatePropertiesBuffer();
+            }
+
+            if (_lightsDirty)
+            {
+                UpdateLightsBuffer();
             }
         }
 
@@ -318,6 +347,8 @@ namespace Yak2D.Graphics
         {
             LightPropertiesResource?.Dispose();
             LightsResource?.Dispose();
+            _lightPropertiesLayout?.Dispose();
+            _lightsLayout?.Dispose();
             MeshVertexBuffer?.Dispose();
             _lightingPropertiesDeviceBuffer?.Dispose();
             _lightsDeviceBuffer?.Dispose();

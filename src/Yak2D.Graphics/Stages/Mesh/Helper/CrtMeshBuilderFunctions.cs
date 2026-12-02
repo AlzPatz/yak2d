@@ -145,6 +145,9 @@ namespace Yak2D.Graphics
                 return fracX;
             }
 
+            //Guard against float rounding pushing fracY outside [0,1]
+            fracY = Math.Clamp(fracY, 0.0f, 1.0f);
+
             var fractionThroughCornerSectionInVerticalDirection = 1.0f;
 
             if (fracY < verticalCornerRadiusFraction)
@@ -157,6 +160,9 @@ namespace Yak2D.Graphics
                 fractionThroughCornerSectionInVerticalDirection = 1.0f - ((fracY - (1.0f - verticalCornerRadiusFraction)) / verticalCornerRadiusFraction);
             }
 
+            //Float rounding on the first / last row can push this fraction just outside [0,1]
+            fractionThroughCornerSectionInVerticalDirection = Math.Clamp(fractionThroughCornerSectionInVerticalDirection, 0.0f, 1.0f);
+
             if (fractionThroughCornerSectionInVerticalDirection == 1.0f)
             {
                 //No adjustment
@@ -165,7 +171,7 @@ namespace Yak2D.Graphics
 
             //Idealised spherical corner and some trig to convert vertical fraction (adjacent) to horizontal (opposite)
             var adjacent = 1.0f - fractionThroughCornerSectionInVerticalDirection;
-            var opposite = (float)Math.Sqrt(1.0f - (adjacent * adjacent));
+            var opposite = (float)Math.Sqrt(Math.Max(0.0, 1.0 - (adjacent * adjacent)));
             //opposite is 0 -> 1 reprentative horizontal fraction of curve edge of idealised spherical corner radius
 
             opposite = 1.0f - opposite;

@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 
 namespace Yak2D.Graphics
 {
@@ -64,6 +65,12 @@ namespace Yak2D.Graphics
                                     float horizontalAngularCurvature,
                                     float cornerRounding)
         {
+            if (horizontalAngularCurvature <= 0.0f)
+            {
+                //A zero curvature sphere has infinite radius, so build the flat grid directly
+                return GenerateFlat(divisionsPerAxis, width, height, cornerRounding);
+            }
+
             var aspect = width / height;
 
             var approximateVerticalAngularCurvature = horizontalAngularCurvature / aspect;
@@ -92,6 +99,43 @@ namespace Yak2D.Graphics
             var crtVerts = _builderFunctions.CalculateNormalsAndRePositionVertices(divisionsPerAxis, gridOfVerticesInLinearArray, virtualRadius);
 
             return _vertexGridToTriangleListTool.Convert((uint)divisionsPerAxis, (uint)divisionsPerAxis, crtVerts);
+        }
+
+        //Flat patch matching the curved mesh conventions: centred on the origin in x/y, +Y at the top (texcoord y = 0),
+        //z = 0 (the curved mesh's maximum z) and normals +Z (the curved mesh's centre normal)
+        private Vertex3D[] GenerateFlat(int divisionsPerAxis,
+                                        float width,
+                                        float height,
+                                        float cornerRounding)
+        {
+            var aspect = width / height;
+
+            var radiiFractions = _builderFunctions.CalculateCornerRadiiFractions(aspect, 0.5f * cornerRounding);
+
+            var divFraction = 1.0f / (1.0f * (divisionsPerAxis - 1));
+
+            var verts = new Vertex3D[divisionsPerAxis * divisionsPerAxis];
+
+            for (var ny = 0; ny < divisionsPerAxis; ny++)
+            {
+                var fracY = (float)ny * divFraction;
+
+                for (var nx = 0; nx < divisionsPerAxis; nx++)
+                {
+                    var fracX = _builderFunctions.AdjustFracXForCornerRoundingIfRequired(radiiFractions.Item1,
+                                                                                         radiiFractions.Item2,
+                                                                                         (float)nx * divFraction,
+                                                                                         fracY);
+
+                    var index = (ny * divisionsPerAxis) + nx;
+
+                    verts[index].Position = new Vector3((fracX - 0.5f) * width, (0.5f - fracY) * height, 0.0f);
+                    verts[index].Normal = Vector3.UnitZ;
+                    verts[index].TexCoord = new Vector2(fracX, fracY);
+                }
+            }
+
+            return _vertexGridToTriangleListTool.Convert((uint)divisionsPerAxis, (uint)divisionsPerAxis, verts);
         }
     }
 }
