@@ -231,24 +231,11 @@ namespace Yak2D.Font
             return MeasureStringLength(text, fontSize, fnt);
         }
 
-        public float MeasureStringLength(string text, float fontSize, IFontModel font)
+        public float MeasureStringLength(string text, float fontSize, IFontModel font, bool useKernings = true)
         {
             var fnt = font.SubFontAtSize(fontSize);
 
-            var length = 0.0f;
-
-            for (var c = 0; c < text.Length; c++)
-            {
-                var ch = text[c];
-
-                if (fnt.Characters.ContainsKey(ch))
-                {
-                    length += fnt.Characters[ch].XAdvance;
-
-                }
-            }
-            length *= fontSize / fnt.Size;
-            return length;
+            return TextLayout.MeasureStringLength(fnt, text, fontSize, useKernings);
         }
     }
 }

@@ -219,7 +219,7 @@ namespace Yak2D.Graphics
             yShift += 11.0f;
             DrawString("Update Underutilised Flag: ", topLeft + new Vector2(0.0f, -yShift), TextJustify.Left, 22.0f, KeyColour, 0.5f, 1, CoordinateSpace.Screen);
             var w5 = MeasureString("Update Underutilised Flag: ", 22.0f, fnt);
-            DrawString(_debugAnalytics.Updater_OverutilisedFlag.ToString(), topLeft + new Vector2(w5, -yShift), TextJustify.Left, 22.0f, ValueColour, 0.5f, 1, CoordinateSpace.Screen);
+            DrawString(_debugAnalytics.Updater_UnderutilisedFlag.ToString(), topLeft + new Vector2(w5, -yShift), TextJustify.Left, 22.0f, ValueColour, 0.5f, 1, CoordinateSpace.Screen);
             yShift += 11.0f;
 
         }
@@ -305,30 +305,15 @@ namespace Yak2D.Graphics
                         continue;
                 }
 
-                int xPosKerningAdjust = 0;
-                if (c != 0 && fnt.HasKernings)
+                var chr = TextLayout.ResolveCharacter(fnt, ch);
+                if (chr == null)
                 {
-                    var lastCh = text[c - 1];
-
-                    if (fnt.Kernings.ContainsKey(lastCh))
-                    {
-                        var d0 = fnt.Kernings[lastCh];
-                        if (d0.ContainsKey(ch))
-                        {
-                            xPosKerningAdjust = d0[ch];
-                        }
-                    }
+                    continue;
                 }
 
-                FontCharacter chr;
-
-                if (fnt.Characters.ContainsKey(ch))
+                if (c != 0)
                 {
-                    chr = fnt.Characters[ch];
-                }
-                else
-                {
-                    chr = fnt.Characters['?'];
+                    x_curr += scalar * TextLayout.KerningAmount(fnt, text[c - 1], ch);
                 }
 
                 var page = chr.Page;
@@ -337,7 +322,7 @@ namespace Yak2D.Graphics
                 var ww = chr.Width * scalar;
                 var hh = chr.Height * scalar;
 
-                var x0 = x_curr + (scalar * (chr.XOffset + xPosKerningAdjust));
+                var x0 = x_curr + (scalar * chr.XOffset);
                 var x1 = x0 + ww;
                 var y0 = y_curr - (scalar * chr.YOffset);
                 var y1 = y0 - hh;
@@ -372,22 +357,7 @@ namespace Yak2D.Graphics
 
         private float MeasureString(string text, float fontSize, IFontModel font)
         {
-            var fnt = font.SubFontAtSize(fontSize);
-
-            var length = 0.0f;
-
-            for (var c = 0; c < text.Length; c++)
-            {
-                var ch = text[c];
-
-                if (fnt.Characters.ContainsKey(ch))
-                {
-                    length += fnt.Characters[ch].XAdvance;
-
-                }
-            }
-            length *= fontSize / fnt.Size;
-            return length;
+            return TextLayout.MeasureStringLength(font.SubFontAtSize(fontSize), text, fontSize, true);
         }
     }
 }

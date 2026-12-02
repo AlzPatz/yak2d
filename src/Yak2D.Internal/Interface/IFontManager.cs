@@ -26,6 +26,7 @@ namespace Yak2D.Internal
 
         float MeasureStringLength(string text,
                                   float fontSize,
-                                  IFontModel fontModel);
+                                  IFontModel fontModel,
+                                  bool useKernings = true);
     }
 }

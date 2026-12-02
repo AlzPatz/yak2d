@@ -443,7 +443,7 @@ namespace Yak2D.Graphics
             float strLength = 0.0f;
             if (justify == TextJustify.Centre || justify == TextJustify.Right)
             {
-                strLength = _fontManager.MeasureStringLength(text, fontSize, fntFamily);
+                strLength = _fontManager.MeasureStringLength(text, fontSize, fntFamily, usKerningsWhereAvaliable);
             }
 
             var x_curr = position.X;
@@ -481,30 +481,15 @@ namespace Yak2D.Graphics
                         continue;
                 }
 
-                int xPosKerningAdjust = 0;
-                if (usKerningsWhereAvaliable && c != 0 && fnt.HasKernings)
+                var chr = TextLayout.ResolveCharacter(fnt, ch);
+                if (chr == null)
                 {
-                    var lastCh = text[c - 1];
-
-                    if (fnt.Kernings.ContainsKey(lastCh))
-                    {
-                        var d0 = fnt.Kernings[lastCh];
-                        if (d0.ContainsKey(ch))
-                        {
-                            xPosKerningAdjust = d0[ch];
-                        }
-                    }
+                    continue;
                 }
 
-                FontCharacter chr;
-
-                if (fnt.Characters.ContainsKey(ch))
+                if (usKerningsWhereAvaliable && c != 0)
                 {
-                    chr = fnt.Characters[ch];
-                }
-                else
-                {
-                    chr = fnt.Characters['?'];
+                    x_curr += scalar * TextLayout.KerningAmount(fnt, text[c - 1], ch);
                 }
 
                 var page = chr.Page;
@@ -513,7 +498,7 @@ namespace Yak2D.Graphics
                 var ww = chr.Width * scalar;
                 var hh = chr.Height * scalar;
 
-                var x0 = x_curr + (scalar * (chr.XOffset + xPosKerningAdjust));
+                var x0 = x_curr + (scalar * chr.XOffset);
                 var x1 = x0 + ww;
                 var y0 = y_curr - (scalar * chr.YOffset);
                 var y1 = y0 - hh;
