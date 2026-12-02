@@ -124,7 +124,7 @@ namespace Yak2D.Graphics
             var gaussianUniforms = new GaussianBlurFactors
             {
                 TexelShiftSize = texelShiftSize,
-                NumberOfSamples = _currentNumSamplesIncludingCentre - 1,
+                NumberOfSamples = _currentNumSamplesIncludingCentre,
                 Pad0 = 0.0f,
                 Pad1 = Vector4.Zero
             };

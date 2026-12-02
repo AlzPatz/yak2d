@@ -127,6 +127,8 @@ namespace Yak2D.Core
         {
             var windowInfo = new WindowCreateInfo();
 
+            IWindow oldWindow = null;
+
             if (Window != null)
             {
                 windowInfo.WindowTitle = Window.RawWindow.Title;
@@ -136,7 +138,7 @@ namespace Yak2D.Core
                 windowInfo.WindowHeight = Window.RawWindow.Height;
                 windowInfo.WindowInitialState = Window.RawWindow.WindowState;
 
-                Window.Close();
+                oldWindow = Window;
             }
             else
             {
@@ -149,6 +151,13 @@ namespace Yak2D.Core
             }
 
             Window = new SdlWindow(NeoVeldridStartup.CreateWindow(ref windowInfo));
+
+            if (oldWindow != null)
+            {
+                //Handlers (Core, Display) were attached once at startup: give them to the new window and clear the old one before closing it, so closing raises nothing
+                MoveWindowHandlers(oldWindow, Window);
+                oldWindow.Close();
+            }
 
             Window.Resizable = _userStartupProperties.WindowIsResizable;
 
@@ -170,6 +179,21 @@ namespace Yak2D.Core
             RecordSwapChainBackBufferFormats();
 
             _frameworkMessenger.Report("Graphics API Chosen: " + Device.BackendType.ToString());
+        }
+
+        internal static void MoveWindowHandlers(IWindow from, IWindow to)
+        {
+            to.Closed = from.Closed;
+            to.Resized = from.Resized;
+            to.FocusLost = from.FocusLost;
+            to.FocusGained = from.FocusGained;
+            to.Closing = from.Closing;
+
+            from.Closed = null;
+            from.Resized = null;
+            from.FocusLost = null;
+            from.FocusGained = null;
+            from.Closing = null;
         }
 
         private void RecordSwapChainBackBufferFormats()

@@ -249,7 +249,19 @@ namespace Yak2D.Graphics
             //Depths are 1.0 = Back, 0.0 = Front. Layers however are 0-> Back to Front
             var layerStartFactor = 1.0f * effectiveLayer * _layerDepthDelta;
             var layerStart = 1.0f - layerStartFactor;
-            return layerStart - ((1.0f - depth) * _layerDepthDelta);
+            var z = layerStart - ((1.0f - depth) * _layerDepthDelta);
+
+            //Float rounding can put the top layer's front (e.g. layer 9 of 10, depth 0) just below 0, which the pipeline clips
+            if (z < 0.0f)
+            {
+                z = 0.0f;
+            }
+            else if (z > 1.0f)
+            {
+                z = 1.0f;
+            }
+
+            return z;
         }
 
         //Grows the depth scaling max so that 'layer' maps inside the 0..1 clip range (a layer >= max would give z < 0 and be clipped, silently dropping the draw)

@@ -47,7 +47,8 @@ namespace Yak2D.Graphics
                 stagingTexture = _gpuSurfaceManager.RetrieveSurface(stage.StagingTextureId);
             }
 
-            cl.CopyTexture(source.Texture, stagingTexture.Texture);
+            //Mip 0, layer 0 only: the staging texture has one mip, and the whole-texture overload rejects a mipmapped source
+            cl.CopyTexture(source.Texture, stagingTexture.Texture, 0, 0);
         }
     }
 }

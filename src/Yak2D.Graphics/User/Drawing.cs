@@ -120,6 +120,11 @@ namespace Yak2D.Graphics
             var internalRequests = new InternalDrawRequest[requests.Length];
             for (var r = 0; r < requests.Length; r++)
             {
+                if (requests[r].Vertices == null || requests[r].Indices == null)
+                {
+                    throw new Yak2DException($"Unable to create persistent draw queue, request {r} has null Vertices or Indices");
+                }
+
                 if(requests[r].FillType == FillType.DualTextured)
                 {
                     if((requests[r].Texture0 == null ? 0UL : requests[r].Texture0.Id) == (requests[r].Texture1 == null ? 0UL : requests[r].Texture1.Id))
@@ -569,6 +574,11 @@ namespace Yak2D.Graphics
             var drawRequests = new InternalDrawRequest[requests.Length];
             for (var r = 0; r < requests.Length; r++)
             {
+                if (requests[r].Vertices == null || requests[r].Indices == null)
+                {
+                    throw new Yak2DException($"Unable to create persistent distortion draw queue, request {r} has null Vertices or Indices");
+                }
+
                 var wrap0 = requests[r].TextureWrap0;
                 var wrap1 = requests[r].TextureWrap1;
                 NormaliseWrapModes(requests[r].FillType, ref wrap0, ref wrap1);
