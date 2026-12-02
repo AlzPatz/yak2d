@@ -125,26 +125,38 @@ namespace Yak2D.Tests
             Assert.Equal(5, model.NumberUserUniforms);
         }
 
-        private static byte[] EmbeddedSpirv(string name)
+        //The framework's precompiled shader for the device's backend, picked as ShaderLoaderFunctions.GetShaderFileInfo
+        //does (Shaders/<Api>/<name>.<ext>), so a D3D11 device never gets SPIR-V. NeoVeldrid's GraphicsBackend has
+        //no Metal member (FakeGraphicsDevice and GraphicsApiConverter comment Metal out too), so there is no Metal case
+        private static ShaderDescription EmbeddedShader(GraphicsBackend backend, ShaderStages stage, string name)
         {
+            string suffix;
+            const string entryPoint = "main";
+            switch (backend)
+            {
+                case GraphicsBackend.Vulkan: suffix = ".Vulkan." + name + ".spv"; break;
+                case GraphicsBackend.OpenGL: suffix = ".OpenGL." + name + ".glsl"; break;
+                case GraphicsBackend.Direct3D11: suffix = ".Direct3D." + name + ".hlsl.bytes"; break;
+                default: throw new NotSupportedException("No embedded shader for backend " + backend);
+            }
             var assembly = typeof(CustomShaderStageModel).Assembly;
-            var resource = assembly.GetManifestResourceNames().Single(n => n.EndsWith(".Vulkan." + name + ".spv"));
+            var resource = assembly.GetManifestResourceNames().Single(n => n.EndsWith(suffix));
             using var stream = assembly.GetManifestResourceStream(resource);
             using var ms = new System.IO.MemoryStream();
             stream.CopyTo(ms);
-            return ms.ToArray();
+            return new ShaderDescription(stage, ms.ToArray(), entryPoint);
         }
 
         // P2 F10 / P1 N9 / P2 F4: DestroyResources (CustomShaderStageModel.cs:266-274) disposes the uniform
         // buffers, sets and pipeline, but not the shader package's two shaders and layouts, nor the layout made
-        // per data uniform (:213). Real Vulkan device; shaders from the embedded Vulkan SPIR-V.
+        // per data uniform (:213). Real device; shaders from the framework's embedded shaders for its backend.
         [Fact]
         public void T05_DestroyResources_DisposesShadersAndLayouts()
         {
             using var c = new ReviewComponents();
             var before = c.Collected().Count;
-            var vs = c.Factory.CreateShader(new ShaderDescription(ShaderStages.Vertex, EmbeddedSpirv("Vertex2D"), "main"));
-            var fs = c.Factory.CreateShader(new ShaderDescription(ShaderStages.Fragment, EmbeddedSpirv("ColourFragment"), "main"));
+            var vs = c.Factory.CreateShader(EmbeddedShader(c.Gd.BackendType, ShaderStages.Vertex, "Vertex2D"));
+            var fs = c.Factory.CreateShader(EmbeddedShader(c.Gd.BackendType, ShaderStages.Fragment, "ColourFragment"));
             var packageLayout = c.Factory.CreateResourceLayout(new ResourceLayoutDescription(
                 new ResourceLayoutElementDescription("d", ResourceKind.UniformBuffer, ShaderStages.Fragment)));
             var package = new ShaderPackage
